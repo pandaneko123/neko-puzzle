@@ -50,19 +50,25 @@ const stars = puzzles.map((rooms) => countStars(solveByLogic(rooms)));
       <span id="time" aria-label="経過時間">0:00</span>
     </div>
 
-    <div id="board" class="board" role="group" aria-label="8行8列の盤面。矢印キーで移動、Enterで切り替え">
-      {
-        Array.from({ length: CELL_COUNT }, (_, i) => (
-          <button class="cell" type="button" tabindex={i === 0 ? 0 : -1}>
-            <svg class="cat" aria-hidden="true">
-              <use href="#cat" />
-            </svg>
-            <svg class="cross" viewBox="0 0 10 10" aria-hidden="true">
-              <path d="m2 2 6 6M8 2 2 8" />
-            </svg>
-          </button>
-        ))
-      }
+    <div class="stage">
+      <div id="board" class="board" role="group" aria-label="8行8列の盤面。矢印キーで移動、Enterで切り替え">
+        {
+          Array.from({ length: CELL_COUNT }, (_, i) => (
+            <button class="cell" type="button" tabindex={i === 0 ? 0 : -1}>
+              <svg class="cat" aria-hidden="true">
+                <use href="#cat" />
+              </svg>
+              <svg class="cross" viewBox="0 0 10 10" aria-hidden="true">
+                <path d="m2 2 6 6M8 2 2 8" />
+              </svg>
+            </button>
+          ))
+        }
+      </div>
+      <div id="cover" class="cover" hidden>
+        <button id="start" type="button">スタート</button>
+        <p>押すと盤面が見えて、時間が動きます</p>
+      </div>
     </div>
 
     <p id="message" class="message" role="status"></p>
@@ -102,6 +108,7 @@ const stars = puzzles.map((rooms) => countStars(solveByLogic(rooms)));
       <li>縦の列にも、横の行にも1匹ずつ</li>
       <li>斜めも含めて、隣り合えない</li>
     </ul>
+    <p>「スタート」を押すと盤面が見えて、時間が動き始めます。</p>
     <p>マスを押すたびに「✕ → 猫 → 空」と切り替わります。✕は、猫が入れないマスの目印です。</p>
     <p>
       ★の数は難しさの目安です。必要な考え方と、1匹目の決まりにくさで付けています。31問目からはとくに難しいおまけで、36問目からはさらに難しくなります。
@@ -227,6 +234,37 @@ const stars = puzzles.map((rooms) => countStars(solveByLogic(rooms)));
     width: 100%;
     padding-inline: 0.6rem;
     cursor: text;
+  }
+
+  .stage {
+    position: relative;
+  }
+  .cover:not([hidden]) {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 0.75rem;
+    border: 4px solid var(--wall);
+    border-radius: 0.4rem;
+    background: var(--plaster);
+    text-align: center;
+  }
+  .cover p {
+    margin: 0;
+  }
+  #start {
+    min-height: 3.5rem;
+    padding-inline: 2rem;
+    border: 2px solid var(--wall);
+    border-radius: 0.6rem;
+    background: var(--accent);
+    color: inherit;
+    font: inherit;
+    font-size: 1.4rem;
+    font-weight: 700;
+    cursor: pointer;
   }
 
   .board {

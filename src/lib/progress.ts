@@ -2,6 +2,8 @@
 import { CELL_COUNT } from "./puzzle";
 
 export type Progress = {
+  /** スタートを押して、盤面を見たか */
+  started: boolean;
   /** 各マスの状態を並べた64文字。0：空、1：✕、2：猫 */
   cells: string;
   seconds: number;
@@ -17,6 +19,7 @@ export type Progress = {
 export const EMPTY_CELLS = "0".repeat(CELL_COUNT);
 
 export const newProgress = (): Progress => ({
+  started: false,
   cells: EMPTY_CELLS,
   seconds: 0,
   solved: false,
@@ -41,7 +44,9 @@ export function parseProgress(text: string | null): Progress {
       const { cells, seconds, solved, best } = data;
       // 順位表ができる前の保存には first がない。残っている最速の時間で代える
       const first = isSeconds(data.first) ? data.first : best;
-      return { cells, seconds, solved, best, first, sent: data.sent === true };
+      // スタートボタンができる前の保存には started がない。手を付けていれば始めたとみなす
+      const started = data.started === true || seconds > 0 || solved || cells !== EMPTY_CELLS;
+      return { started, cells, seconds, solved, best, first, sent: data.sent === true };
     }
   } catch {
     // 保存がないか、読めない形になっている

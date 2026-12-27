@@ -17,6 +17,8 @@ const CURRENT_KEY = "neko:current";
 
 const element = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const board = element("board");
+const cover = element("cover");
+const startButton = element<HTMLButtonElement>("start");
 const message = element("message");
 const prevButton = element<HTMLButtonElement>("prev");
 const nextButton = element<HTMLButtonElement>("next");
@@ -54,7 +56,24 @@ function labelOption(puzzle: number, { best }: Progress) {
   numberSelect.options[puzzle].text = `${puzzle + 1}問目${best === null ? "" : "✓"} ${"★".repeat(starsOf(puzzle))}`;
 }
 
+/** 部屋の色と壁を描く。始めるまでは、問題がわからないよう何も描かない */
+function drawRooms() {
+  const { started } = progress;
+  cover.hidden = started;
+  board.inert = !started;
+  cellButtons.forEach((button, cell) => {
+    const room = Number(rooms[cell]);
+    const wallTop = rowOf(cell) > 0 && rooms[cell - SIZE] !== rooms[cell];
+    const wallLeft = colOf(cell) > 0 && rooms[cell - 1] !== rooms[cell];
+    button.style.setProperty("--floor", started ? FLOORS[room] : null);
+    button.style.setProperty("--fur", started ? FURS[room] : null);
+    button.toggleAttribute("data-wall-top", started && wallTop);
+    button.toggleAttribute("data-wall-left", started && wallLeft);
+  });
+}
+
 function render() {
+  drawRooms();
   const cats = [...progress.cells].flatMap((mark, cell) => (mark === "2" ? [cell] : []));
   const clashing = findClashes(rooms, cats);
 
@@ -65,7 +84,9 @@ function render() {
     button.toggleAttribute("data-clash", clash);
     button.setAttribute(
       "aria-label",
-      `${rowOf(cell) + 1}行${colOf(cell) + 1}列、部屋${Number(rooms[cell]) + 1}、${MARK_NAMES[mark]}${clash ? "、けんか中" : ""}`,
+      progress.started
+        ? `${rowOf(cell) + 1}行${colOf(cell) + 1}列、部屋${Number(rooms[cell]) + 1}、${MARK_NAMES[mark]}${clash ? "、けんか中" : ""}`
+        : `${rowOf(cell) + 1}行${colOf(cell) + 1}列`,
     );
   });
 
@@ -101,18 +122,11 @@ function open(nextIndex: number) {
   element("stars").textContent = "★".repeat(stars) + "☆".repeat(MAX_STARS - stars);
   element("stars").setAttribute("aria-label", `${MAX_STARS}段階で${stars}`);
 
-  cellButtons.forEach((button, cell) => {
-    const room = Number(rooms[cell]);
-    button.style.setProperty("--floor", FLOORS[room]);
-    button.style.setProperty("--fur", FURS[room]);
-    button.toggleAttribute("data-wall-top", rowOf(cell) > 0 && rooms[cell - SIZE] !== rooms[cell]);
-    button.toggleAttribute("data-wall-left", colOf(cell) > 0 && rooms[cell - 1] !== rooms[cell]);
-  });
   render();
 }
 
 function press(cell: number) {
-  if (progress.solved) return;
+  if (!progress.started || progress.solved) return;
   history.push(progress.cells);
   const marks = [...progress.cells];
   marks[cell] = String((Number(marks[cell]) + 1) % MARK_NAMES.length);
@@ -154,6 +168,13 @@ board.addEventListener("keydown", (event) => {
   if (cellButtons[target]) focusCell(target);
 });
 
+startButton.addEventListener("click", () => {
+  progress.started = true;
+  save();
+  render();
+  focusCell(0);
+});
+
 undoButton.addEventListener("click", () => {
   const previous = history.pop();
   if (previous === undefined) return;
@@ -164,7 +185,7 @@ undoButton.addEventListener("click", () => {
 
 resetButton.addEventListener("click", () => {
   if (progress.solved) {
-    // 解き終えた問題は、時間も0に戻して解き直す
+    // 解き終えた問題は、時間も0に戻し、スタートを押すところから解き直す
     const { best, first, sent } = progress;
     progress = { ...newProgress(), best, first, sent };
     history = [];
@@ -174,6 +195,7 @@ resetButton.addEventListener("click", () => {
   }
   save();
   render();
+  if (!progress.started) startButton.focus();
 });
 
 function moveTo(nextIndex: number) {
@@ -184,10 +206,9 @@ prevButton.addEventListener("click", () => moveTo(index - 1));
 nextButton.addEventListener("click", () => moveTo(index + 1));
 numberSelect.addEventListener("change", () => moveTo(Number(numberSelect.value)));
 
-// 最初に押したときから数え始め、ほかのタブを見ているあいだは止める
+// スタートを押したときから数え始め、ほかのタブを見ているあいだは止める
 setInterval(() => {
-  const started = progress.seconds > 0 || history.length > 0;
-  if (!started || progress.solved || document.hidden) return;
+  if (!progress.started || progress.solved || document.hidden) return;
   progress.seconds++;
   element("time").textContent = formatTime(progress.seconds);
   save();
