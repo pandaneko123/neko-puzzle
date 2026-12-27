@@ -90,13 +90,6 @@ const groups = [...new Set(options.map(({ stars }) => stars))].map((stars) => ({
       <button id="reset" type="button">はじめから</button>
     </div>
 
-    <section class="ranking" aria-labelledby="crowns-title">
-      <h2 id="crowns-title">総合順位</h2>
-      <p class="note">1位を取った問題の数だけ、王冠がもらえます</p>
-      <ol id="crowns"></ol>
-      <p id="crowns-note" role="status">読み込み中</p>
-    </section>
-
     <section class="ranking" aria-labelledby="ranking-title">
       <h2 id="ranking-title">1問目の順位</h2>
       <p class="note">初めて解いたときの時間です</p>
@@ -116,6 +109,13 @@ const groups = [...new Set(options.map(({ stars }) => stars))].map((stars) => ({
           {NAME_MAX}文字まで。誰でも見られるので、本名は入れないでください。もう解いた問題の時間も載ります。
         </p>
       </form>
+    </section>
+
+    <section class="ranking" aria-labelledby="crowns-title">
+      <h2 id="crowns-title">総合順位</h2>
+      <p class="note">1位を取った問題の数だけ、王冠がもらえます</p>
+      <ol id="crowns"></ol>
+      <p id="crowns-note" role="status">読み込み中</p>
     </section>
   </section>
 
