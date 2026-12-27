@@ -6,7 +6,7 @@ import {
   parseProgress,
   type Progress,
 } from "../lib/progress";
-import { SIZE, colOf, findClashes, isSolved, rowOf } from "../lib/puzzle";
+import { MAX_STARS, SIZE, colOf, findClashes, isSolved, rowOf } from "../lib/puzzle";
 import { startRanking } from "./ranking";
 import { read, write } from "./storage";
 
@@ -46,9 +46,12 @@ const ranking = startRanking({
   },
 });
 
-/** 一度でも解いた問題には、選択欄で✓を付ける */
+/** 難しさの星。ページを作るときに数えて、選択欄に入れてある */
+const starsOf = (puzzle: number) => Number(numberSelect.options[puzzle].dataset.stars);
+
+/** 選択欄に星を出し、一度でも解いた問題には✓を付ける */
 function labelOption(puzzle: number, { best }: Progress) {
-  numberSelect.options[puzzle].text = `${puzzle + 1}問目${best === null ? "" : " ✓"}`;
+  numberSelect.options[puzzle].text = `${puzzle + 1}問目 ${"★".repeat(starsOf(puzzle))}${best === null ? "" : " ✓"}`;
 }
 
 function render() {
@@ -93,6 +96,10 @@ function open(nextIndex: number) {
   progress = parseProgress(read(`neko:${rooms}`));
   history = [];
   write(CURRENT_KEY, String(index));
+
+  const stars = starsOf(index);
+  element("stars").textContent = "★".repeat(stars) + "☆".repeat(MAX_STARS - stars);
+  element("stars").setAttribute("aria-label", `${MAX_STARS}段階で${stars}`);
 
   cellButtons.forEach((button, cell) => {
     const room = Number(rooms[cell]);

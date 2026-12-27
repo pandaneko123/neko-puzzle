@@ -1,13 +1,15 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import puzzles from "../data/puzzles.json";
-import { CELL_COUNT } from "../lib/puzzle";
+import { CELL_COUNT, countStars, solveByLogic } from "../lib/puzzle";
 import { NAME_MAX } from "../lib/record";
+
+const stars = puzzles.map((rooms) => countStars(solveByLogic(rooms)));
 ---
 
 <BaseLayout
   title="ねこの場所取り"
-  description="8匹の猫を、けんかしないように8つの部屋へ1匹ずつ入れるロジックパズル。全30問。"
+  description="8匹の猫を、けんかしないように8つの部屋へ1匹ずつ入れるロジックパズル。全35問。"
 >
   <svg width="0" height="0" aria-hidden="true" style="position:absolute">
     <symbol id="cat" viewBox="0 0 40 40">
@@ -32,9 +34,18 @@ import { NAME_MAX } from "../lib/record";
     <div class="bar">
       <button id="prev" type="button" aria-label="前の問題">‹</button>
       <select id="number" aria-label="問題を選ぶ">
-        {puzzles.map((_, i) => <option value={i}>{i + 1}問目</option>)}
+        {
+          stars.map((count, i) => (
+            <option value={i} data-stars={count}>
+              {`${i + 1}問目 ${"★".repeat(count)}`}
+            </option>
+          ))
+        }
       </select>
       <button id="next" type="button" aria-label="次の問題">›</button>
+    </div>
+    <div class="bar status">
+      <span>難しさ <span id="stars" role="img"></span></span>
       <span id="count">0/8匹</span>
       <span id="time" aria-label="経過時間">0:00</span>
     </div>
@@ -92,6 +103,9 @@ import { NAME_MAX } from "../lib/record";
       <li>斜めも含めて、隣り合えない</li>
     </ul>
     <p>マスを押すたびに「✕ → 猫 → 空」と切り替わります。✕は、猫が入れないマスの目印です。</p>
+    <p>
+      ★の数は難しさの目安です。必要な考え方と、1匹目の決まりにくさで付けています。31問目からは、とくに難しいおまけです。
+    </p>
     <p>どの問題も答えは1つで、当てずっぽうなしで解けます。途中経過は、このブラウザの中に残ります。</p>
     <noscript><p>遊ぶには、JavaScriptを有効にしてください。</p></noscript>
   </section>
@@ -124,6 +138,17 @@ import { NAME_MAX } from "../lib/record";
     gap: 0.25rem;
     margin-bottom: 0.5rem;
     font-variant-numeric: tabular-nums;
+  }
+  .bar select {
+    flex: 1;
+    min-width: 0;
+    padding-inline: 0.5rem;
+  }
+  .status {
+    gap: 0.5rem;
+  }
+  #stars {
+    letter-spacing: 0.05em;
   }
   #count {
     margin-left: auto;

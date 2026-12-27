@@ -58,6 +58,8 @@ export type LogicResult = {
   level: number;
   /** 考えを進めた回数 */
   steps: number;
+  /** そのうち、1匹目の場所が決まるまでの回数 */
+  opening: number;
 };
 
 type Unit = { kind: "row" | "col" | "room"; id: number; cells: number[] };
@@ -90,6 +92,7 @@ export function solveByLogic(rooms: string): LogicResult {
   const cats = new Set<number>();
   let level = 1;
   let steps = 0;
+  let opening = 0;
 
   const open = (unit: Unit) => unit.cells.filter((cell) => possible.has(cell));
   const unsolved = () =>
@@ -162,7 +165,15 @@ export function solveByLogic(rooms: string): LogicResult {
     } else {
       break;
     }
+    if (cats.size === 0) opening = steps;
   }
 
-  return { solved: isSolved(rooms, [...cats]), level, steps };
+  return { solved: isSolved(rooms, [...cats]), level, steps, opening };
+}
+
+export const MAX_STARS = 5;
+
+/** 難しさの星（1〜5）。使う考え方の難しさに、1匹目がなかなか決まらない分を足す */
+export function countStars({ level, opening }: LogicResult): number {
+  return level + (opening >= 6 ? 1 : 0) + (opening >= 15 ? 1 : 0);
 }

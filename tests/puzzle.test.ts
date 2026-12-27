@@ -3,7 +3,9 @@ import puzzles from "../src/data/puzzles.json";
 import {
   CELL_COUNT,
   SIZE,
+  MAX_STARS,
   colOf,
+  countStars,
   findClashes,
   findSolutions,
   isSolved,
@@ -44,10 +46,28 @@ describe("ルール", () => {
   });
 });
 
+describe("難しさの星", () => {
+  it.each([
+    [1, 0, 1],
+    [2, 5, 2],
+    [2, 6, 3],
+    [3, 14, 4],
+    [3, 15, 5],
+  ])("考え方%i・1匹目まで%i手なら星%i", (level, opening, expected) => {
+    expect(countStars({ solved: true, level, steps: 20, opening })).toBe(expected);
+  });
+});
+
 describe("収録した問題", () => {
-  it("30問あり、重複しない", () => {
-    expect(puzzles).toHaveLength(30);
-    expect(new Set(puzzles).size).toBe(30);
+  it("35問あり、重複しない", () => {
+    expect(puzzles).toHaveLength(35);
+    expect(new Set(puzzles).size).toBe(35);
+  });
+
+  it("星は1から5まであり、31問目からのおまけだけが5", () => {
+    const stars = puzzles.map((rooms) => countStars(solveByLogic(rooms)));
+    expect(new Set(stars)).toEqual(new Set([1, 2, 3, 4, 5]));
+    expect(stars.map((count) => count === MAX_STARS)).toEqual(puzzles.map((_, i) => i >= 30));
   });
 
   describe.each(puzzles.map((rooms, i) => [i + 1, rooms] as const))(

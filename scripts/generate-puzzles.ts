@@ -4,7 +4,9 @@ import { writeFileSync } from "node:fs";
 import {
   CELL_COUNT,
   SIZE,
+  MAX_STARS,
   colOf,
+  countStars,
   findSolutions,
   rowOf,
   solveByLogic,
@@ -13,6 +15,8 @@ import {
 const SEED = 20261227;
 // 考え方の難しさ（level）ごとの問題数。やさしい順に並べる
 const COUNTS: Record<number, number> = { 1: 14, 2: 10, 3: 6 };
+// そのあとに足す、星がいちばん多い問題の数
+const EXTRA_COUNT = 5;
 
 let state = SEED;
 /** 0以上1未満の乱数（mulberry32） */
@@ -105,6 +109,36 @@ function makeUnique(cats: number[], rooms: number[]): string | null {
   return null;
 }
 
+/** 部屋の境目を少しずつ動かし、難しい方へ育てる。難しくなりきらなければ null */
+function harden(start: string): string | null {
+  // 考え方の難しさを優先し、同じなら1匹目が決まりにくい方を選ぶ
+  const scoreOf = (rooms: string) => {
+    const { solved, level, opening } = solveByLogic(rooms);
+    return solved ? level * 4 + opening : -1;
+  };
+  let best = start;
+  let bestScore = scoreOf(start);
+  if (bestScore < 0) return null;
+
+  for (let i = 0; i < 1500; i++) {
+    const rooms = [...best].map(Number);
+    // 1マスだけでは答えが1つのまま動かせないことがあるので、2マスまで同時に動かす
+    for (let count = random() < 0.5 ? 1 : 2; count > 0; count--) {
+      const cell = Math.floor(random() * CELL_COUNT);
+      const from = rooms[cell];
+      rooms[cell] = rooms[pick(neighbors(cell))];
+      if (!isConnected(rooms, from)) rooms[cell] = from;
+    }
+    const next = rooms.join("");
+    if (next === best || findSolutions(next, 2).length !== 1) continue;
+    const score = scoreOf(next);
+    if (score < bestScore) continue;
+    best = next;
+    bestScore = score;
+  }
+  return countStars(solveByLogic(best)) === MAX_STARS ? best : null;
+}
+
 const found = new Map<string, { level: number; steps: number }>();
 const remaining = { ...COUNTS };
 
@@ -121,6 +155,16 @@ while (Object.values(remaining).some((count) => count > 0)) {
 const puzzles = [...found]
   .sort(([, a], [, b]) => a.level - b.level || a.steps - b.steps)
   .map(([rooms]) => rooms);
+
+const extras: string[] = [];
+while (extras.length < EXTRA_COUNT) {
+  const cats = randomCats();
+  const rooms = makeUnique(cats, growRooms(cats));
+  const hard = rooms && harden(rooms);
+  if (hard && !extras.includes(hard)) extras.push(hard);
+}
+extras.sort((a, b) => solveByLogic(a).opening - solveByLogic(b).opening);
+puzzles.push(...extras);
 
 const output = new URL("../src/data/puzzles.json", import.meta.url);
 writeFileSync(output, JSON.stringify(puzzles, null, 2) + "\n");

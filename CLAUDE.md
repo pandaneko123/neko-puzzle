@@ -12,7 +12,7 @@
 - `src/scripts/game.ts`：盤面の動き。`ranking.ts` は順位表の表示と送信
 - `worker/index.ts`：順位表のAPIと保存。表の形を変えるときは、本番の記録が残るように書く
 - `src/lib/record.ts`：記録の検証。画面とAPIの両方で使う
-- `src/lib/puzzle.ts`：ルールの判定と解く処理。画面に依存させない
+- `src/lib/puzzle.ts`：ルールの判定、解く処理、難しさの星。画面に依存させない
 - `src/lib/progress.ts`：途中経過の形と読み込み
 - `src/data/puzzles.json`：問題。手で書き換えない
 - `scripts/generate-puzzles.ts`：問題を作る
