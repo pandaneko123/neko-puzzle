@@ -21,6 +21,9 @@ const PLAN: { size: number; stars: number[] }[] = [
   { size: 8, stars: [5, 5, 5, 6, 6] },
   { size: 9, stars: [5, 5, 6, 6, 6] },
   { size: 10, stars: [5, 5, 6, 6] },
+  // 大きくてもやさしい問題
+  { size: 9, stars: [1, 1, 2, 2, 3] },
+  { size: 10, stars: [1, 1, 2, 2, 3] },
 ];
 
 let size = 0;

@@ -90,14 +90,14 @@ describe("難しさの星", () => {
 });
 
 describe("収録した問題", () => {
-  it("60問あり、重複しない", () => {
-    expect(puzzles).toHaveLength(60);
-    expect(new Set(puzzles).size).toBe(60);
+  it("70問あり、重複しない", () => {
+    expect(puzzles).toHaveLength(70);
+    expect(new Set(puzzles).size).toBe(70);
   });
 
-  it("前から公開している40問は、1文字も変わっていない", () => {
-    const hash = createHash("sha256").update(puzzles.slice(0, 40).join("\n")).digest("hex");
-    expect(hash).toBe("ed74499eb2abb1e84154162042b1292afd1a326081b2f71ddb57f5078f440f5c");
+  it("前から公開している60問は、1文字も変わっていない", () => {
+    const hash = createHash("sha256").update(puzzles.slice(0, 60).join("\n")).digest("hex");
+    expect(hash).toBe("bf727eb5b3955c18f288246c859e51c7eb1f7528b7952da702decdfc242c6493");
   });
 
   it("41問目からは、決めた大きさと星になっている", () => {
@@ -110,6 +110,8 @@ describe("収録した問題", () => {
       ...[5, 5, 5, 6, 6].map((stars) => [8, stars]),
       ...[5, 5, 6, 6, 6].map((stars) => [9, stars]),
       ...[5, 5, 6, 6].map((stars) => [10, stars]),
+      ...[1, 1, 2, 2, 3].map((stars) => [9, stars]),
+      ...[1, 1, 2, 2, 3].map((stars) => [10, stars]),
     ]);
   });
 
