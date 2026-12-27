@@ -1,10 +1,19 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "neko-puzzle",
+  "main": "./worker/index.ts",
   "compatibility_date": "2026-12-01",
-  // 画面（Astroのビルド結果）だけを配信する。サーバー側の処理はない
+  // 画面（Astroのビルド結果）はそのまま配信し、/api/* だけWorkerが処理する
   "assets": {
     "directory": "./dist/",
-    "not_found_handling": "404-page"
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api/*"]
+  },
+  // 順位表の保存場所。最初の公開のときに自動で作られる
+  "durable_objects": {
+    "bindings": [{ "name": "LEADERBOARD", "class_name": "Leaderboard" }]
+  },
+  "exports": {
+    "Leaderboard": { "type": "durable-object", "storage": "sqlite" }
   }
 }

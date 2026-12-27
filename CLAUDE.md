@@ -1,15 +1,17 @@
 # このリポジトリのルール
 
-公開リポジトリのパズルゲーム「ねこの場所取り」。TypeScript + Astroの静的サイトで、Cloudflare Workersの静的配信で公開する予定。API・DBはない。
+公開リポジトリのパズルゲーム「ねこの場所取り」。画面はTypeScript + Astro、順位表のAPIはCloudflare Workers + Durable Objects（SQLite）。`main` にpushすると、Cloudflareが自動で本番に公開する。
 
 ## コマンド
-- `pnpm dev`：手元で起動する（http://localhost:4321）
+- `pnpm dev`：ビルドして手元で起動する（http://localhost:8787）。画面を直したら起動し直す
 - `pnpm check`：型チェック・ビルド・テストをまとめて行う
 - `pnpm puzzles`：問題を作り直す。遊んだ人の記録が引き継がれなくなるので、先に確認を取る
 
 ## 構成
 - `src/pages/index.astro`：画面の見た目
-- `src/scripts/game.ts`：画面の動き
+- `src/scripts/game.ts`：盤面の動き。`ranking.ts` は順位表の表示と送信
+- `worker/index.ts`：順位表のAPIと保存。表の形を変えるときは、本番の記録が残るように書く
+- `src/lib/record.ts`：記録の検証。画面とAPIの両方で使う
 - `src/lib/puzzle.ts`：ルールの判定と解く処理。画面に依存させない
 - `src/lib/progress.ts`：途中経過の形と読み込み
 - `src/data/puzzles.json`：問題。手で書き換えない
@@ -26,6 +28,7 @@
 
 ## 守ること
 - APIキー、パスワード、個人情報をコミットしない
+- 外から届いたデータは、API側で必ず検証する。名前は文字として表示し、HTMLとして扱わない
 - ほかのゲームのコード・絵・問題を写さない
 - 色だけで情報を伝えない。キーボードでも遊べる状態を保つ
 - 公開（デプロイ）と、依存パッケージの追加は、先に確認を取る

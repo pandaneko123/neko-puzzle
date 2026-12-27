@@ -7,6 +7,8 @@ import {
   type Progress,
 } from "../lib/progress";
 import { SIZE, colOf, findClashes, isSolved, rowOf } from "../lib/puzzle";
+import { startRanking } from "./ranking";
+import { read, write } from "./storage";
 
 const FLOORS = ["#f6cf65", "#93c47d", "#86bce8", "#f0907a", "#bd9be0", "#f7bfd0", "#d3ab7c", "#93ddd0"];
 const FURS = ["#fff", "#f4a340", "#fbe3bd", "#8d8f98", "#fff", "#c98a55", "#fff4dc", "#f4a340"];
@@ -23,22 +25,6 @@ const resetButton = element<HTMLButtonElement>("reset");
 const numberSelect = element<HTMLSelectElement>("number");
 const cellButtons = [...board.querySelectorAll<HTMLButtonElement>(".cell")];
 
-// 保存できない設定のブラウザでも、遊ぶことはできるようにする
-function read(key: string): string | null {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-function write(key: string, value: string) {
-  try {
-    localStorage.setItem(key, value);
-  } catch {
-    // 保存せずに続ける
-  }
-}
-
 let index = 0;
 let rooms = "";
 let progress: Progress = newProgress();
@@ -46,6 +32,19 @@ let history: string[] = [];
 
 // 問題を差し替えたときに古い記録が混ざらないよう、部屋の配置を保存の名前にする
 const save = () => write(`neko:${rooms}`, JSON.stringify(progress));
+
+const load = (puzzle: string) =>
+  puzzle === rooms ? progress : parseProgress(read(`neko:${puzzle}`));
+
+const ranking = startRanking({
+  current: () => rooms,
+  load,
+  markSent(puzzle) {
+    const target = load(puzzle);
+    target.sent = true;
+    write(`neko:${puzzle}`, JSON.stringify(target));
+  },
+});
 
 /** 一度でも解いた問題には、選択欄で✓を付ける */
 function labelOption(puzzle: number, { best }: Progress) {
@@ -116,9 +115,11 @@ function press(cell: number) {
   if (isSolved(rooms, cats)) {
     progress.solved = true;
     progress.best = Math.min(progress.best ?? Infinity, progress.seconds);
+    progress.first ??= progress.seconds;
   }
   save();
   render();
+  if (progress.solved && !progress.sent) void ranking.sendAndShow();
 }
 
 function focusCell(cell: number) {
@@ -157,7 +158,8 @@ undoButton.addEventListener("click", () => {
 resetButton.addEventListener("click", () => {
   if (progress.solved) {
     // 解き終えた問題は、時間も0に戻して解き直す
-    progress = { ...newProgress(), best: progress.best };
+    const { best, first, sent } = progress;
+    progress = { ...newProgress(), best, first, sent };
     history = [];
   } else {
     history.push(progress.cells);
@@ -167,9 +169,13 @@ resetButton.addEventListener("click", () => {
   render();
 });
 
-prevButton.addEventListener("click", () => open(index - 1));
-nextButton.addEventListener("click", () => open(index + 1));
-numberSelect.addEventListener("change", () => open(Number(numberSelect.value)));
+function moveTo(nextIndex: number) {
+  open(nextIndex);
+  void ranking.show();
+}
+prevButton.addEventListener("click", () => moveTo(index - 1));
+nextButton.addEventListener("click", () => moveTo(index + 1));
+numberSelect.addEventListener("change", () => moveTo(Number(numberSelect.value)));
 
 // 最初に押したときから数え始め、ほかのタブを見ているあいだは止める
 setInterval(() => {
@@ -183,3 +189,4 @@ setInterval(() => {
 puzzles.forEach((id, puzzle) => labelOption(puzzle, parseProgress(read(`neko:${id}`))));
 const saved = Number(read(CURRENT_KEY));
 open(Number.isInteger(saved) && saved >= 0 && saved < puzzles.length ? saved : 0);
+void ranking.sendAndShow();

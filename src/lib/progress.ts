@@ -1,4 +1,4 @@
-// 問題ごとの途中経過と記録。ブラウザの中（localStorage）にだけ保存する。
+// 問題ごとの途中経過と記録。ブラウザの中（localStorage）に保存する。
 import { CELL_COUNT } from "./puzzle";
 
 export type Progress = {
@@ -8,6 +8,10 @@ export type Progress = {
   solved: boolean;
   /** いちばん速く解けたときの秒数 */
   best: number | null;
+  /** 初めて解いたときの秒数。順位表にはこちらを載せる */
+  first: number | null;
+  /** 順位表に送り終えたか */
+  sent: boolean;
 };
 
 export const EMPTY_CELLS = "0".repeat(CELL_COUNT);
@@ -17,6 +21,8 @@ export const newProgress = (): Progress => ({
   seconds: 0,
   solved: false,
   best: null,
+  first: null,
+  sent: false,
 });
 
 const isSeconds = (value: unknown): value is number =>
@@ -33,7 +39,9 @@ export function parseProgress(text: string | null): Progress {
       (data.best === null || isSeconds(data.best))
     ) {
       const { cells, seconds, solved, best } = data;
-      return { cells, seconds, solved, best };
+      // 順位表ができる前の保存には first がない。残っている最速の時間で代える
+      const first = isSeconds(data.first) ? data.first : best;
+      return { cells, seconds, solved, best, first, sent: data.sent === true };
     }
   } catch {
     // 保存がないか、読めない形になっている

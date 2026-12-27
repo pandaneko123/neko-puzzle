@@ -6,7 +6,9 @@
 - 縦の列にも、横の行にも1匹ずつ
 - 斜めも含めて、隣り合えない
 
-どの問題も答えは1つで、論理だけで解ける。記録はブラウザの中にだけ残る。
+どの問題も答えは1つで、論理だけで解ける。ニックネームを入れると、初めて解いたときの時間が順位表に載る。
+
+遊ぶ：https://neko-puzzle.pandaneko123.workers.dev
 
 ## 動かし方
 
@@ -17,7 +19,7 @@ pnpm install
 pnpm dev
 ```
 
-http://localhost:4321 を開く。
+http://localhost:8787 を開く。順位表も手元だけで動き、公開中の記録には影響しない。
 
 ## 確認
 
@@ -29,6 +31,6 @@ pnpm check
 
 ## 作り
 
-Astroで作った静的サイト。サーバー側の処理はない。問題は `pnpm puzzles` で作り、`src/data/puzzles.json` に入れてある。
+画面はAstro、順位表はCloudflare WorkersとDurable Objects（SQLite）。`main` に載せると自動で公開される。問題は `pnpm puzzles` で作り、`src/data/puzzles.json` に入れてある。
 
 AIエージェント（Claude Code）と一緒に開発している。ルールは [CLAUDE.md](CLAUDE.md)、要件は [docs/requirements.md](docs/requirements.md)。
