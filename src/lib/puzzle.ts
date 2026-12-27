@@ -54,7 +54,7 @@ export function findSolutions(rooms: string, limit: number): number[][] {
 
 export type LogicResult = {
   solved: boolean;
-  /** 使った中でいちばん難しい考え方。1：1つの列や部屋だけを見る、2・3：2つ・3つを組で見る */
+  /** 使った中でいちばん難しい考え方。1：1つの列や部屋だけを見る、2〜4：2つ〜4つを組で見る */
   level: number;
   /** 考えを進めた回数 */
   steps: number;
@@ -71,8 +71,8 @@ function combinations<T>(items: T[], count: number): T[][] {
   );
 }
 
-/** 仮置きをせず、人が使う考え方だけで解けるか調べる */
-export function solveByLogic(rooms: string): LogicResult {
+/** 仮置きをせず、人が使う考え方だけで解けるか調べる。maxLevel より難しい考え方は使わない */
+export function solveByLogic(rooms: string, maxLevel = 4): LogicResult {
   const cells = Array.from({ length: CELL_COUNT }, (_, cell) => cell);
   const idOf = {
     row: rowOf,
@@ -156,14 +156,12 @@ export function solveByLogic(rooms: string): LogicResult {
     if (unsolved().some((unit) => open(unit).length === 0)) break;
     if (placeSingle() || excludeBlockers()) {
       steps++;
-    } else if (excludeByGroup(2)) {
-      steps++;
-      level = Math.max(level, 2);
-    } else if (excludeByGroup(3)) {
-      steps++;
-      level = 3;
     } else {
-      break;
+      // やさしい考え方から順に試し、進んだところで止める
+      const used = [2, 3, 4].find((count) => count <= maxLevel && excludeByGroup(count));
+      if (used === undefined) break;
+      steps++;
+      level = Math.max(level, used);
     }
     if (cats.size === 0) opening = steps;
   }
@@ -171,9 +169,9 @@ export function solveByLogic(rooms: string): LogicResult {
   return { solved: isSolved(rooms, [...cats]), level, steps, opening };
 }
 
-export const MAX_STARS = 5;
+export const MAX_STARS = 6;
 
-/** 難しさの星（1〜5）。使う考え方の難しさに、1匹目がなかなか決まらない分を足す */
+/** 難しさの星（1〜6）。使う考え方の難しさに、1匹目がなかなか決まらない分を足す */
 export function countStars({ level, opening }: LogicResult): number {
   return level + (opening >= 6 ? 1 : 0) + (opening >= 15 ? 1 : 0);
 }

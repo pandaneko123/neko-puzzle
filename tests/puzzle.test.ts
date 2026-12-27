@@ -53,21 +53,23 @@ describe("難しさの星", () => {
     [2, 6, 3],
     [3, 14, 4],
     [3, 15, 5],
+    [4, 15, 6],
   ])("考え方%i・1匹目まで%i手なら星%i", (level, opening, expected) => {
     expect(countStars({ solved: true, level, steps: 20, opening })).toBe(expected);
   });
 });
 
 describe("収録した問題", () => {
-  it("35問あり、重複しない", () => {
-    expect(puzzles).toHaveLength(35);
-    expect(new Set(puzzles).size).toBe(35);
+  it("40問あり、重複しない", () => {
+    expect(puzzles).toHaveLength(40);
+    expect(new Set(puzzles).size).toBe(40);
   });
 
-  it("星は1から5まであり、31問目からのおまけだけが5", () => {
+  it("30問目までは星1〜4がそろい、31問目からは5、36問目からは6", () => {
     const stars = puzzles.map((rooms) => countStars(solveByLogic(rooms)));
-    expect(new Set(stars)).toEqual(new Set([1, 2, 3, 4, 5]));
-    expect(stars.map((count) => count === MAX_STARS)).toEqual(puzzles.map((_, i) => i >= 30));
+    expect(new Set(stars.slice(0, 30))).toEqual(new Set([1, 2, 3, 4]));
+    expect(stars.slice(30)).toEqual([5, 5, 5, 5, 5, 6, 6, 6, 6, 6]);
+    expect(MAX_STARS).toBe(6);
   });
 
   describe.each(puzzles.map((rooms, i) => [i + 1, rooms] as const))(

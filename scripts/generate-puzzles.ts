@@ -4,9 +4,7 @@ import { writeFileSync } from "node:fs";
 import {
   CELL_COUNT,
   SIZE,
-  MAX_STARS,
   colOf,
-  countStars,
   findSolutions,
   rowOf,
   solveByLogic,
@@ -15,8 +13,11 @@ import {
 const SEED = 20261227;
 // 考え方の難しさ（level）ごとの問題数。やさしい順に並べる
 const COUNTS: Record<number, number> = { 1: 14, 2: 10, 3: 6 };
-// そのあとに足す、星がいちばん多い問題の数
-const EXTRA_COUNT = 5;
+// そのあとに、難しい方へ育てた問題を足す。公開した問題が変わらないよう、増やすときは後ろに書き足す
+const EXTRAS = [
+  { count: 5, level: 3, opening: 15 },
+  { count: 5, level: 4, opening: 20 },
+];
 
 let state = SEED;
 /** 0以上1未満の乱数（mulberry32） */
@@ -109,11 +110,11 @@ function makeUnique(cats: number[], rooms: number[]): string | null {
   return null;
 }
 
-/** 部屋の境目を少しずつ動かし、難しい方へ育てる。難しくなりきらなければ null */
-function harden(start: string): string | null {
+/** 部屋の境目を少しずつ動かし、難しい方へ育てる。level と opening に届かなければ null */
+function harden(start: string, goal: { level: number; opening: number }): string | null {
   // 考え方の難しさを優先し、同じなら1匹目が決まりにくい方を選ぶ
   const scoreOf = (rooms: string) => {
-    const { solved, level, opening } = solveByLogic(rooms);
+    const { solved, level, opening } = solveByLogic(rooms, goal.level);
     return solved ? level * 4 + opening : -1;
   };
   let best = start;
@@ -136,7 +137,8 @@ function harden(start: string): string | null {
     best = next;
     bestScore = score;
   }
-  return countStars(solveByLogic(best)) === MAX_STARS ? best : null;
+  const { level, opening } = solveByLogic(best, goal.level);
+  return level === goal.level && opening >= goal.opening ? best : null;
 }
 
 const found = new Map<string, { level: number; steps: number }>();
@@ -156,15 +158,17 @@ const puzzles = [...found]
   .sort(([, a], [, b]) => a.level - b.level || a.steps - b.steps)
   .map(([rooms]) => rooms);
 
-const extras: string[] = [];
-while (extras.length < EXTRA_COUNT) {
-  const cats = randomCats();
-  const rooms = makeUnique(cats, growRooms(cats));
-  const hard = rooms && harden(rooms);
-  if (hard && !extras.includes(hard)) extras.push(hard);
+for (const goal of EXTRAS) {
+  const extras: string[] = [];
+  while (extras.length < goal.count) {
+    const cats = randomCats();
+    const rooms = makeUnique(cats, growRooms(cats));
+    const hard = rooms && harden(rooms, goal);
+    if (hard && !extras.includes(hard)) extras.push(hard);
+  }
+  extras.sort((a, b) => solveByLogic(a).opening - solveByLogic(b).opening);
+  puzzles.push(...extras);
 }
-extras.sort((a, b) => solveByLogic(a).opening - solveByLogic(b).opening);
-puzzles.push(...extras);
 
 const output = new URL("../src/data/puzzles.json", import.meta.url);
 writeFileSync(output, JSON.stringify(puzzles, null, 2) + "\n");

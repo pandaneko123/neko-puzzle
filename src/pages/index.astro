@@ -9,7 +9,7 @@ const stars = puzzles.map((rooms) => countStars(solveByLogic(rooms)));
 
 <BaseLayout
   title="ねこの場所取り"
-  description="8匹の猫を、けんかしないように8つの部屋へ1匹ずつ入れるロジックパズル。全35問。"
+  description="8匹の猫を、けんかしないように8つの部屋へ1匹ずつ入れるロジックパズル。全40問。"
 >
   <svg width="0" height="0" aria-hidden="true" style="position:absolute">
     <symbol id="cat" viewBox="0 0 40 40">
@@ -104,7 +104,7 @@ const stars = puzzles.map((rooms) => countStars(solveByLogic(rooms)));
     </ul>
     <p>マスを押すたびに「✕ → 猫 → 空」と切り替わります。✕は、猫が入れないマスの目印です。</p>
     <p>
-      ★の数は難しさの目安です。必要な考え方と、1匹目の決まりにくさで付けています。31問目からは、とくに難しいおまけです。
+      ★の数は難しさの目安です。必要な考え方と、1匹目の決まりにくさで付けています。31問目からはとくに難しいおまけで、36問目からはさらに難しくなります。
     </p>
     <p>どの問題も答えは1つで、当てずっぽうなしで解けます。途中経過は、このブラウザの中に残ります。</p>
     <noscript><p>遊ぶには、JavaScriptを有効にしてください。</p></noscript>
@@ -142,7 +142,7 @@ const stars = puzzles.map((rooms) => countStars(solveByLogic(rooms)));
   .bar select {
     flex: 1;
     min-width: 0;
-    padding-inline: 0.5rem;
+    padding-inline: 0.125rem;
   }
   .status {
     gap: 0.5rem;

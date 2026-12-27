@@ -51,7 +51,7 @@ const starsOf = (puzzle: number) => Number(numberSelect.options[puzzle].dataset.
 
 /** 選択欄に星を出し、一度でも解いた問題には✓を付ける */
 function labelOption(puzzle: number, { best }: Progress) {
-  numberSelect.options[puzzle].text = `${puzzle + 1}問目 ${"★".repeat(starsOf(puzzle))}${best === null ? "" : " ✓"}`;
+  numberSelect.options[puzzle].text = `${puzzle + 1}問目${best === null ? "" : "✓"} ${"★".repeat(starsOf(puzzle))}`;
 }
 
 function render() {
