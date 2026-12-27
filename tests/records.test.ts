@@ -71,6 +71,55 @@ describe("順位表", () => {
   });
 });
 
+describe("総合順位", () => {
+  const crowns = async () =>
+    (await (await worker.fetch("http://example.com/api/crowns")).json()) as {
+      name: string;
+      crowns: number;
+    }[];
+  const mike = { ...record, player: player(21), name: "王冠みけ" };
+  const tora = { ...record, player: player(22), name: "王冠とら" };
+
+  it("1位の問題が多い順に並び、抜かれると王冠が移る", async () => {
+    for (const puzzle of puzzles.slice(10, 15)) await post({ ...mike, puzzle });
+    for (const puzzle of puzzles.slice(15, 19)) await post({ ...tora, puzzle });
+    expect((await crowns()).slice(0, 2)).toEqual([
+      { name: "王冠みけ", crowns: 5 },
+      { name: "王冠とら", crowns: 4 },
+    ]);
+
+    await post({ ...tora, puzzle: puzzles[10], seconds: 59 });
+    expect((await crowns()).slice(0, 2)).toEqual([
+      { name: "王冠とら", crowns: 5 },
+      { name: "王冠みけ", crowns: 4 },
+    ]);
+  });
+
+  it("同じ秒数なら、先に載った人の王冠のまま", async () => {
+    const before = await crowns();
+    await post({ ...tora, puzzle: puzzles[11] });
+    expect(await crowns()).toEqual(before);
+    expect(await ranking(puzzles[11])).toEqual([
+      { name: "王冠みけ", seconds: 60 },
+      { name: "王冠とら", seconds: 60 },
+    ]);
+  });
+
+  it("名前を変えると、総合順位の名前も変わる", async () => {
+    await post({ ...tora, puzzle: puzzles[15], name: "王冠しろ" });
+    expect((await crowns())[0]).toEqual({ name: "王冠しろ", crowns: 5 });
+  });
+
+  it("上位5人だけを返し、ブラウザごとの番号は含まない", async () => {
+    for (let n = 31; n <= 35; n++) {
+      await post({ ...record, puzzle: puzzles[n], player: player(n) });
+    }
+    const entries = await crowns();
+    expect(entries).toHaveLength(5);
+    for (const entry of entries) expect(Object.keys(entry).sort()).toEqual(["crowns", "name"]);
+  });
+});
+
 describe("受け付けないもの", () => {
   it.each([
     ["JSONではない", "{"],
@@ -89,6 +138,8 @@ describe("受け付けないもの", () => {
     expect((await worker.fetch(`${api}?puzzle=x`)).status).toBe(400);
     expect((await worker.fetch("http://example.com/api/unknown")).status).toBe(404);
     expect((await worker.fetch(api, { method: "DELETE" })).status).toBe(405);
+    const crowns = "http://example.com/api/crowns";
+    expect((await worker.fetch(crowns, { method: "POST" })).status).toBe(405);
   });
 });
 

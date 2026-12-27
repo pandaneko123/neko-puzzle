@@ -8,6 +8,9 @@ const SECONDS_MAX = 24 * 60 * 60;
 
 export type RankingEntry = { name: string; seconds: number };
 
+/** 総合順位。crowns は1位を取っている問題の数 */
+export type CrownEntry = { name: string; crowns: number };
+
 export type RecordInput = {
   /** 問題の部屋の配置 */
   puzzle: string;

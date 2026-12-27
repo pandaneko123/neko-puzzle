@@ -1,16 +1,19 @@
 // 順位表の表示、ニックネームの入力、記録の送信
 import puzzles from "../data/puzzles.json";
 import { formatTime, type Progress } from "../lib/progress";
-import { NAME_MAX, cleanName, type RankingEntry } from "../lib/record";
+import { NAME_MAX, cleanName, type CrownEntry, type RankingEntry } from "../lib/record";
 import { read, write } from "./storage";
 
 const NAME_KEY = "neko:name";
 const PLAYER_KEY = "neko:player";
 const API = "/api/records";
+const CROWNS_API = "/api/crowns";
 
 const element = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const list = element("ranking");
 const note = element("ranking-note");
+const crownList = element("crowns");
+const crownNote = element("crowns-note");
 const form = element<HTMLFormElement>("name-form");
 const nameInput = element<HTMLInputElement>("name");
 
@@ -36,17 +39,40 @@ function showPlayer() {
   form.hidden = name !== null;
 }
 
+function createItem(name: string, value: string) {
+  const item = document.createElement("li");
+  const label = document.createElement("span");
+  label.textContent = value;
+  item.append(label, name);
+  return item;
+}
+
 function showEntries(entries: RankingEntry[]) {
   list.replaceChildren(
-    ...entries.map(({ name, seconds }) => {
-      const item = document.createElement("li");
-      const time = document.createElement("span");
-      time.textContent = formatTime(seconds);
-      item.append(time, name);
-      return item;
-    }),
+    ...entries.map(({ name, seconds }) => createItem(name, formatTime(seconds))),
   );
   note.textContent = entries.length === 0 ? "まだ記録がありません" : "";
+}
+
+/** 総合順位を表示する */
+async function showCrowns() {
+  try {
+    const response = await fetch(CROWNS_API);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const entries = (await response.json()) as CrownEntry[];
+    crownList.replaceChildren(
+      ...entries.map(({ name, crowns }) => {
+        const item = createItem(name, `👑 ${crowns}個`);
+        // 王冠の数が同じ人は、同じ順位にする
+        item.value = entries.findIndex((entry) => entry.crowns === crowns) + 1;
+        return item;
+      }),
+    );
+    crownNote.textContent = entries.length === 0 ? "まだ記録がありません" : "";
+  } catch (error) {
+    console.error(error);
+    crownNote.textContent = "総合順位を読み込めませんでした";
+  }
 }
 
 export function startRanking(game: Game) {
@@ -91,7 +117,7 @@ export function startRanking(game: Game) {
   async function sendAndShow(renamed = false) {
     // 送れなかった記録は、次に解いたときか開いたときに送り直す
     await send(renamed).catch(console.error);
-    await show();
+    await Promise.all([show(), showCrowns()]);
   }
 
   element("rename").addEventListener("click", () => {
