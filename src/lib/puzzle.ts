@@ -1,17 +1,19 @@
 // パズルのルール・解く処理。画面には依存しない。
-// マスは左上から右へ 0〜63 の番号で表す。部屋の配置（rooms）は、各マスの部屋番号 0〜7 を並べた64文字。
+// 盤面は一辺 size マス（6〜10）で、部屋と猫の数も size。マスは左上から右へ 0 から順の番号で表す。
+// 部屋の配置（rooms）は、各マスの部屋番号（0 から size-1）を並べた文字列。
 
-export const SIZE = 8;
-export const CELL_COUNT = SIZE * SIZE;
+export const MAX_SIZE = 10;
 
-export const rowOf = (cell: number) => Math.floor(cell / SIZE);
-export const colOf = (cell: number) => cell % SIZE;
+export const sizeOf = (rooms: string) => Math.sqrt(rooms.length);
+export const rowOf = (cell: number, size: number) => Math.floor(cell / size);
+export const colOf = (cell: number, size: number) => cell % size;
 
 /** 2つのマスに同時に猫を置けないとき true */
 export function clashes(rooms: string, a: number, b: number): boolean {
   if (a === b) return false;
-  const rowGap = Math.abs(rowOf(a) - rowOf(b));
-  const colGap = Math.abs(colOf(a) - colOf(b));
+  const size = sizeOf(rooms);
+  const rowGap = Math.abs(rowOf(a, size) - rowOf(b, size));
+  const colGap = Math.abs(colOf(a, size) - colOf(b, size));
   return (
     rowGap === 0 ||
     colGap === 0 ||
@@ -26,21 +28,22 @@ export function findClashes(rooms: string, cats: number[]): Set<number> {
 }
 
 export function isSolved(rooms: string, cats: number[]): boolean {
-  return cats.length === SIZE && findClashes(rooms, cats).size === 0;
+  return cats.length === sizeOf(rooms) && findClashes(rooms, cats).size === 0;
 }
 
 /** 答えを limit 個まで探す。答えは行の順に並んだ猫のマス */
 export function findSolutions(rooms: string, limit: number): number[][] {
+  const size = sizeOf(rooms);
   const solutions: number[][] = [];
   const cats: number[] = [];
 
   const placeRow = (row: number) => {
-    if (row === SIZE) {
+    if (row === size) {
       solutions.push([...cats]);
       return;
     }
-    for (let col = 0; col < SIZE && solutions.length < limit; col++) {
-      const cell = row * SIZE + col;
+    for (let col = 0; col < size && solutions.length < limit; col++) {
+      const cell = row * size + col;
       if (cats.some((cat) => clashes(rooms, cat, cell))) continue;
       cats.push(cell);
       placeRow(row + 1);
@@ -54,12 +57,12 @@ export function findSolutions(rooms: string, limit: number): number[][] {
 
 export type LogicResult = {
   solved: boolean;
-  /** 使った中でいちばん難しい考え方。1：1つの列や部屋だけを見る、2〜4：2つ〜4つを組で見る */
-  level: number;
+  /** 猫が入れない行・列・部屋ができた。仮置きが間違っていたとわかる */
+  contradiction: boolean;
   /** 考えを進めた回数 */
   steps: number;
-  /** そのうち、1匹目の場所が決まるまでの回数 */
-  opening: number;
+  /** まだ猫がいない行・列・部屋ごとの、猫が入れるマス */
+  candidates: number[][];
 };
 
 type Unit = { kind: "row" | "col" | "room"; id: number; cells: number[] };
@@ -71,17 +74,28 @@ function combinations<T>(items: T[], count: number): T[][] {
   );
 }
 
-/** 仮置きをせず、人が使う考え方だけで解けるか調べる。maxLevel より難しい考え方は使わない */
-export function solveByLogic(rooms: string, maxLevel = 4): LogicResult {
-  const cells = Array.from({ length: CELL_COUNT }, (_, cell) => cell);
+type LogicOptions = {
+  /** 1つの行・列・部屋だけを見る、基本の考え方しか使わない */
+  basicOnly?: boolean;
+  /** 最初に猫を仮置きするマス */
+  guess?: number;
+};
+
+/** 人が使う考え方だけで解けるか調べる */
+export function solveByLogic(
+  rooms: string,
+  { basicOnly = false, guess }: LogicOptions = {},
+): LogicResult {
+  const size = sizeOf(rooms);
+  const cells = Array.from({ length: rooms.length }, (_, cell) => cell);
   const idOf = {
-    row: rowOf,
-    col: colOf,
+    row: (cell: number) => rowOf(cell, size),
+    col: (cell: number) => colOf(cell, size),
     room: (cell: number) => Number(rooms[cell]),
   };
   const kinds = ["row", "col", "room"] as const;
   const units: Unit[] = kinds.flatMap((kind) =>
-    Array.from({ length: SIZE }, (_, id) => ({
+    Array.from({ length: size }, (_, id) => ({
       kind,
       id,
       cells: cells.filter((cell) => idOf[kind](cell) === id),
@@ -90,9 +104,7 @@ export function solveByLogic(rooms: string, maxLevel = 4): LogicResult {
 
   const possible = new Set(cells);
   const cats = new Set<number>();
-  let level = 1;
   let steps = 0;
-  let opening = 0;
 
   const open = (unit: Unit) => unit.cells.filter((cell) => possible.has(cell));
   const unsolved = () =>
@@ -104,14 +116,17 @@ export function solveByLogic(rooms: string, maxLevel = 4): LogicResult {
     return removed.length > 0;
   };
 
+  const place = (cat: number) => {
+    cats.add(cat);
+    exclude(cells.filter((cell) => clashes(rooms, cat, cell)));
+  };
+
   // 猫が入れるマスが1つしかない行・列・部屋に、猫を置く
   const placeSingle = () => {
     for (const unit of unsolved()) {
       const candidates = open(unit);
       if (candidates.length !== 1) continue;
-      const cat = candidates[0];
-      cats.add(cat);
-      exclude(cells.filter((cell) => clashes(rooms, cat, cell)));
+      place(candidates[0]);
       return true;
     }
     return false;
@@ -152,26 +167,51 @@ export function solveByLogic(rooms: string, maxLevel = 4): LogicResult {
     return false;
   };
 
-  while (cats.size < SIZE) {
-    if (unsolved().some((unit) => open(unit).length === 0)) break;
-    if (placeSingle() || excludeBlockers()) {
-      steps++;
-    } else {
-      // やさしい考え方から順に試し、進んだところで止める
-      const used = [2, 3, 4].find((count) => count <= maxLevel && excludeByGroup(count));
-      if (used === undefined) break;
-      steps++;
-      level = Math.max(level, used);
-    }
-    if (cats.size === 0) opening = steps;
+  const isStuck = () => unsolved().some((unit) => open(unit).length === 0);
+
+  if (guess !== undefined) place(guess);
+  while (cats.size < size && !isStuck()) {
+    // やさしい考え方から順に試し、進んだところで止める
+    const moved =
+      placeSingle() ||
+      excludeBlockers() ||
+      (!basicOnly && [2, 3, 4].some((count) => excludeByGroup(count)));
+    if (!moved) break;
+    steps++;
   }
 
-  return { solved: isSolved(rooms, [...cats]), level, steps, opening };
+  return {
+    solved: isSolved(rooms, [...cats]),
+    contradiction: isStuck(),
+    steps,
+    candidates: unsolved().map(open),
+  };
+}
+
+/**
+ * 解くのにかかる手間。基本の考え方で解けるなら、その手数。
+ * 解けないなら、1か所を選んで候補を全部仮置きしたときの手数の合計（いちばん少なく済む場所で数える）。
+ * 1か所の仮置きで解けなければ Infinity
+ */
+export function measureEffort(rooms: string): number {
+  const basic = solveByLogic(rooms, { basicOnly: true });
+  if (basic.solved) return basic.steps;
+
+  const efforts = basic.candidates.map((cells) => {
+    const results = cells.map((guess) => solveByLogic(rooms, { basicOnly: true, guess }));
+    const settled = results.every(({ solved, contradiction }) => solved || contradiction);
+    return settled ? results.reduce((sum, { steps }) => sum + steps, 0) : Infinity;
+  });
+  return Math.min(...efforts);
 }
 
 export const MAX_STARS = 6;
+/** 星1〜4の、手間の上限 */
+const STAR_LIMITS = [11, 16, 22, 30];
 
-/** 難しさの星（1〜6）。使う考え方の難しさに、1匹目がなかなか決まらない分を足す */
-export function countStars({ level, opening }: LogicResult): number {
-  return level + (opening >= 6 ? 1 : 0) + (opening >= 15 ? 1 : 0);
+/** 難しさの星（1〜6） */
+export function countStars(effort: number): number {
+  if (effort === Infinity) return MAX_STARS;
+  const stars = STAR_LIMITS.findIndex((limit) => effort <= limit) + 1;
+  return stars || STAR_LIMITS.length + 1;
 }

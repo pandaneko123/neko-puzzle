@@ -1,25 +1,30 @@
-// 問題を作り、src/data/puzzles.json に書き出す。
-// 同じ SEED なら毎回同じ問題ができる。書き直すと、遊んだ人の記録は元の問題と一緒に使われなくなる。
-import { writeFileSync } from "node:fs";
+// PLAN のうち、まだない問題を作り、src/data/puzzles.json の後ろに足す。
+// 公開した問題は、遊んだ人の記録が使えなくなるので、作り直さない。
+import { readFileSync, writeFileSync } from "node:fs";
 import {
-  CELL_COUNT,
-  SIZE,
+  MAX_STARS,
   colOf,
+  countStars,
   findSolutions,
+  measureEffort,
   rowOf,
   solveByLogic,
 } from "../src/lib/puzzle.ts";
 
 const SEED = 20261227;
-// 考え方の難しさ（level）ごとの問題数。やさしい順に並べる
-const COUNTS: Record<number, number> = { 1: 14, 2: 10, 3: 6 };
-// そのあとに、難しい方へ育てた問題を足す。公開した問題が変わらないよう、増やすときは後ろに書き足す
-const EXTRAS = [
-  { count: 5, level: 3, opening: 15 },
-  { count: 5, level: 4, opening: 20 },
+/** PLAN より前からある問題の数。前の版のこのファイルで作った */
+const EARLIER_COUNT = 40;
+// 41問目からの、大きさと星。増やすときは後ろに書き足す
+const PLAN: { size: number; stars: number[] }[] = [
+  { size: 6, stars: [1, 1, 2] },
+  { size: 7, stars: [2, 3, 4] },
+  { size: 8, stars: [5, 5, 5, 6, 6] },
+  { size: 9, stars: [5, 5, 6, 6, 6] },
+  { size: 10, stars: [5, 5, 6, 6] },
 ];
 
-let state = SEED;
+let size = 0;
+let state = 0;
 /** 0以上1未満の乱数（mulberry32） */
 function random(): number {
   state = (state + 0x6d2b79f5) | 0;
@@ -31,10 +36,10 @@ const pick = <T>(items: T[]): T => items[Math.floor(random() * items.length)];
 
 function neighbors(cell: number): number[] {
   const result: number[] = [];
-  if (rowOf(cell) > 0) result.push(cell - SIZE);
-  if (rowOf(cell) < SIZE - 1) result.push(cell + SIZE);
-  if (colOf(cell) > 0) result.push(cell - 1);
-  if (colOf(cell) < SIZE - 1) result.push(cell + 1);
+  if (rowOf(cell, size) > 0) result.push(cell - size);
+  if (rowOf(cell, size) < size - 1) result.push(cell + size);
+  if (colOf(cell, size) > 0) result.push(cell - 1);
+  if (colOf(cell, size) < size - 1) result.push(cell + 1);
   return result;
 }
 
@@ -42,8 +47,8 @@ function neighbors(cell: number): number[] {
 function randomCats(): number[] {
   for (;;) {
     const cols: number[] = [];
-    while (cols.length < SIZE) {
-      const options = Array.from({ length: SIZE }, (_, col) => col).filter(
+    while (cols.length < size) {
+      const options = Array.from({ length: size }, (_, col) => col).filter(
         (col) =>
           !cols.includes(col) &&
           (cols.length === 0 || Math.abs(cols[cols.length - 1] - col) > 1),
@@ -51,13 +56,13 @@ function randomCats(): number[] {
       if (options.length === 0) break;
       cols.push(pick(options));
     }
-    if (cols.length === SIZE) return cols.map((col, row) => row * SIZE + col);
+    if (cols.length === size) return cols.map((col, row) => row * size + col);
   }
 }
 
 /** 猫のいるマスから部屋を広げ、盤面を埋める */
 function growRooms(cats: number[]): number[] {
-  const rooms: number[] = Array(CELL_COUNT).fill(-1);
+  const rooms: number[] = Array(size * size).fill(-1);
   cats.forEach((cell, room) => (rooms[cell] = room));
   // 部屋の大きさに差が出るよう、広がりやすさを変える
   const weights = cats.map(() => 0.1 + random());
@@ -110,66 +115,56 @@ function makeUnique(cats: number[], rooms: number[]): string | null {
   return null;
 }
 
-/** 部屋の境目を少しずつ動かし、難しい方へ育てる。level と opening に届かなければ null */
-function harden(start: string, goal: { level: number; opening: number }): string | null {
-  // 考え方の難しさを優先し、同じなら1匹目が決まりにくい方を選ぶ
-  const scoreOf = (rooms: string) => {
-    const { solved, level, opening } = solveByLogic(rooms, goal.level);
-    return solved ? level * 4 + opening : -1;
-  };
+/** 部屋の境目を少しずつ動かし、手間がかかる方へ育てる。星が goal を超える変え方はしない */
+function harden(start: string, goal: number): string {
   let best = start;
-  let bestScore = scoreOf(start);
-  if (bestScore < 0) return null;
-
-  for (let i = 0; i < 1500; i++) {
+  let bestEffort = measureEffort(start);
+  for (let i = 0; i < 800 && countStars(bestEffort) < MAX_STARS; i++) {
     const rooms = [...best].map(Number);
     // 1マスだけでは答えが1つのまま動かせないことがあるので、2マスまで同時に動かす
     for (let count = random() < 0.5 ? 1 : 2; count > 0; count--) {
-      const cell = Math.floor(random() * CELL_COUNT);
+      const cell = Math.floor(random() * rooms.length);
       const from = rooms[cell];
       rooms[cell] = rooms[pick(neighbors(cell))];
       if (!isConnected(rooms, from)) rooms[cell] = from;
     }
     const next = rooms.join("");
-    if (next === best || findSolutions(next, 2).length !== 1) continue;
-    const score = scoreOf(next);
-    if (score < bestScore) continue;
+    if (next === best || !isFair(next)) continue;
+    const effort = measureEffort(next);
+    if (effort < bestEffort || countStars(effort) > goal) continue;
     best = next;
-    bestScore = score;
+    bestEffort = effort;
   }
-  const { level, opening } = solveByLogic(best, goal.level);
-  return level === goal.level && opening >= goal.opening ? best : null;
+  return best;
 }
 
-const found = new Map<string, { level: number; steps: number }>();
-const remaining = { ...COUNTS };
+/** 答えが1つだけで、論理だけで解ける */
+const isFair = (rooms: string) =>
+  findSolutions(rooms, 2).length === 1 && solveByLogic(rooms).solved;
 
-while (Object.values(remaining).some((count) => count > 0)) {
-  const cats = randomCats();
-  const rooms = makeUnique(cats, growRooms(cats));
-  if (!rooms || found.has(rooms)) continue;
-  const { solved, level, steps } = solveByLogic(rooms);
-  if (!solved || !remaining[level]) continue;
-  remaining[level]--;
-  found.set(rooms, { level, steps });
-}
-
-const puzzles = [...found]
-  .sort(([, a], [, b]) => a.level - b.level || a.steps - b.steps)
-  .map(([rooms]) => rooms);
-
-for (const goal of EXTRAS) {
-  const extras: string[] = [];
-  while (extras.length < goal.count) {
+function makePuzzle(goal: number): string {
+  for (;;) {
     const cats = randomCats();
-    const rooms = makeUnique(cats, growRooms(cats));
-    const hard = rooms && harden(rooms, goal);
-    if (hard && !extras.includes(hard)) extras.push(hard);
+    const start = makeUnique(cats, growRooms(cats));
+    if (!start || !isFair(start) || countStars(measureEffort(start)) > goal) continue;
+    // 星3までは、そのまま作っても十分に出る
+    const rooms = goal <= 3 ? start : harden(start, goal);
+    if (countStars(measureEffort(rooms)) === goal) return rooms;
   }
-  extras.sort((a, b) => solveByLogic(a).opening - solveByLogic(b).opening);
-  puzzles.push(...extras);
 }
 
-const output = new URL("../src/data/puzzles.json", import.meta.url);
-writeFileSync(output, JSON.stringify(puzzles, null, 2) + "\n");
-console.log(`${puzzles.length}問を書き出しました`);
+const file = new URL("../src/data/puzzles.json", import.meta.url);
+const puzzles: string[] = JSON.parse(readFileSync(file, "utf8"));
+const goals = PLAN.flatMap(({ size, stars }) => stars.map((goal) => ({ size, goal })));
+
+for (const { size: side, goal } of goals.slice(puzzles.length - EARLIER_COUNT)) {
+  size = side;
+  // 問題ごとに乱数を始め直し、あとから足しても同じ問題ができるようにする
+  state = SEED + puzzles.length;
+  let rooms = makePuzzle(goal);
+  while (puzzles.includes(rooms)) rooms = makePuzzle(goal);
+  puzzles.push(rooms);
+  console.log(`${puzzles.length}問目 ${side}×${side} 星${goal} 手間${measureEffort(rooms)}`);
+}
+
+writeFileSync(file, JSON.stringify(puzzles, null, 2) + "\n");

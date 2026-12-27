@@ -1,6 +1,6 @@
 # ねこの場所取り
 
-8匹の猫を、けんかしないように8つの部屋へ1匹ずつ入れるロジックパズル。全40問。難しさは星1〜6で示す。
+猫たちを、けんかしないように部屋へ1匹ずつ入れるロジックパズル。6×6から10×10まで、全60問。難しさは星1〜6で示す。
 
 - 1つの部屋（同じ色）に1匹
 - 縦の列にも、横の行にも1匹ずつ
@@ -31,6 +31,6 @@ pnpm check
 
 ## 作り
 
-画面はAstro、順位表はCloudflare WorkersとDurable Objects（SQLite）。`main` に載せると自動で公開される。問題は `pnpm puzzles` で作り、`src/data/puzzles.json` に入れてある。
+画面はAstro、順位表はCloudflare WorkersとDurable Objects（SQLite）。`main` に載せると自動で公開される。問題は `pnpm puzzles` で足し、`src/data/puzzles.json` に入れてある。
 
 AIエージェント（Claude Code）と一緒に開発している。ルールは [CLAUDE.md](CLAUDE.md)、要件は [docs/requirements.md](docs/requirements.md)。

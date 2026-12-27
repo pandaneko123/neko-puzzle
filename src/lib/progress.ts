@@ -1,10 +1,9 @@
 // 問題ごとの途中経過と記録。ブラウザの中（localStorage）に保存する。
-import { CELL_COUNT } from "./puzzle";
 
 export type Progress = {
   /** スタートを押して、盤面を見たか */
   started: boolean;
-  /** 各マスの状態を並べた64文字。0：空、1：✕、2：猫 */
+  /** 各マスの状態を並べた文字列。0：空、1：✕、2：猫 */
   cells: string;
   seconds: number;
   solved: boolean;
@@ -16,11 +15,11 @@ export type Progress = {
   sent: boolean;
 };
 
-export const EMPTY_CELLS = "0".repeat(CELL_COUNT);
+export const emptyCells = (cellCount: number) => "0".repeat(cellCount);
 
-export const newProgress = (): Progress => ({
+export const newProgress = (cellCount: number): Progress => ({
   started: false,
-  cells: EMPTY_CELLS,
+  cells: emptyCells(cellCount),
   seconds: 0,
   solved: false,
   best: null,
@@ -31,12 +30,13 @@ export const newProgress = (): Progress => ({
 const isSeconds = (value: unknown): value is number =>
   typeof value === "number" && Number.isFinite(value) && value >= 0;
 
-/** 保存された文字列を読む。壊れていたら新しい状態にする */
-export function parseProgress(text: string | null): Progress {
+/** 保存された文字列を読む。壊れているか、マスの数が違えば、新しい状態にする */
+export function parseProgress(text: string | null, cellCount: number): Progress {
   try {
     const data = JSON.parse(text ?? "");
     if (
-      /^[012]{64}$/.test(data.cells) &&
+      /^[012]+$/.test(data.cells) &&
+      data.cells.length === cellCount &&
       isSeconds(data.seconds) &&
       typeof data.solved === "boolean" &&
       (data.best === null || isSeconds(data.best))
@@ -45,13 +45,14 @@ export function parseProgress(text: string | null): Progress {
       // 順位表ができる前の保存には first がない。残っている最速の時間で代える
       const first = isSeconds(data.first) ? data.first : best;
       // スタートボタンができる前の保存には started がない。手を付けていれば始めたとみなす
-      const started = data.started === true || seconds > 0 || solved || cells !== EMPTY_CELLS;
+      const started =
+        data.started === true || seconds > 0 || solved || cells !== emptyCells(cellCount);
       return { started, cells, seconds, solved, best, first, sent: data.sent === true };
     }
   } catch {
     // 保存がないか、読めない形になっている
   }
-  return newProgress();
+  return newProgress(cellCount);
 }
 
 export function formatTime(seconds: number): string {

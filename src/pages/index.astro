@@ -1,15 +1,18 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import puzzles from "../data/puzzles.json";
-import { CELL_COUNT, countStars, solveByLogic } from "../lib/puzzle";
+import { MAX_SIZE, countStars, measureEffort, sizeOf } from "../lib/puzzle";
 import { NAME_MAX } from "../lib/record";
 
-const stars = puzzles.map((rooms) => countStars(solveByLogic(rooms)));
+const options = puzzles.map((rooms) => ({
+  size: sizeOf(rooms),
+  stars: countStars(measureEffort(rooms)),
+}));
 ---
 
 <BaseLayout
   title="ねこの場所取り"
-  description="8匹の猫を、けんかしないように8つの部屋へ1匹ずつ入れるロジックパズル。全40問。"
+  description="猫たちを、けんかしないように部屋へ1匹ずつ入れるロジックパズル。6×6から10×10まで、全60問。"
 >
   <svg width="0" height="0" aria-hidden="true" style="position:absolute">
     <symbol id="cat" viewBox="0 0 40 40">
@@ -35,9 +38,9 @@ const stars = puzzles.map((rooms) => countStars(solveByLogic(rooms)));
       <button id="prev" type="button" aria-label="前の問題">‹</button>
       <select id="number" aria-label="問題を選ぶ">
         {
-          stars.map((count, i) => (
-            <option value={i} data-stars={count}>
-              {`${i + 1}問目 ${"★".repeat(count)}`}
+          options.map(({ size, stars }, i) => (
+            <option value={i} data-stars={stars}>
+              {`${i + 1}問目 ${size}×${size} ${"★".repeat(stars)}`}
             </option>
           ))
         }
@@ -46,14 +49,14 @@ const stars = puzzles.map((rooms) => countStars(solveByLogic(rooms)));
     </div>
     <div class="bar status">
       <span>難しさ <span id="stars" role="img"></span></span>
-      <span id="count">0/8匹</span>
+      <span id="count"></span>
       <span id="time" aria-label="経過時間">0:00</span>
     </div>
 
     <div class="stage">
-      <div id="board" class="board" role="group" aria-label="8行8列の盤面。矢印キーで移動、Enterで切り替え">
+      <div id="board" class="board" role="group" aria-label="盤面">
         {
-          Array.from({ length: CELL_COUNT }, (_, i) => (
+          Array.from({ length: MAX_SIZE * MAX_SIZE }, (_, i) => (
             <button class="cell" type="button" tabindex={i === 0 ? 0 : -1}>
               <svg class="cat" aria-hidden="true">
                 <use href="#cat" />
@@ -102,7 +105,7 @@ const stars = puzzles.map((rooms) => countStars(solveByLogic(rooms)));
 
   <section class="rules">
     <h2>遊び方</h2>
-    <p>猫たちは、近くにほかの猫がいると落ち着きません。8匹の居場所を見つけてください。</p>
+    <p>猫たちは、近くにほかの猫がいると落ち着きません。みんなの居場所を見つけてください。</p>
     <ul>
       <li>1つの部屋（同じ色）に1匹</li>
       <li>縦の列にも、横の行にも1匹ずつ</li>
@@ -111,7 +114,7 @@ const stars = puzzles.map((rooms) => countStars(solveByLogic(rooms)));
     <p>「スタート」を押すと盤面が見えて、時間が動き始めます。</p>
     <p>マスを押すたびに「✕ → 猫 → 空」と切り替わります。✕は、猫が入れないマスの目印です。</p>
     <p>
-      ★の数は難しさの目安です。必要な考え方と、1匹目の決まりにくさで付けています。31問目からはとくに難しいおまけで、36問目からはさらに難しくなります。
+      盤面は6×6から10×10まであり、部屋と猫の数は一辺のマスの数と同じです。★の数は難しさの目安で、解くのにかかる手間から付けています。
     </p>
     <p>どの問題も答えは1つで、当てずっぽうなしで解けます。途中経過は、このブラウザの中に残ります。</p>
     <noscript><p>遊ぶには、JavaScriptを有効にしてください。</p></noscript>
@@ -153,6 +156,19 @@ const stars = puzzles.map((rooms) => countStars(solveByLogic(rooms)));
   }
   .status {
     gap: 0.5rem;
+  }
+  /* 狭い画面では、大きさと星が切れないよう、選択欄を1行に広げる */
+  @media (max-width: 25.5rem) {
+    .bar:not(.status) {
+      flex-wrap: wrap;
+    }
+    .bar select {
+      flex-basis: 100%;
+      order: -1;
+    }
+    .bar button {
+      flex: 1;
+    }
   }
   #stars {
     letter-spacing: 0.05em;
@@ -269,7 +285,7 @@ const stars = puzzles.map((rooms) => countStars(solveByLogic(rooms)));
 
   .board {
     display: grid;
-    grid-template-columns: repeat(8, minmax(0, 1fr));
+    grid-template-columns: repeat(var(--size, 10), minmax(0, 1fr));
     border: 4px solid var(--wall);
     border-radius: 0.4rem;
     overflow: hidden;
