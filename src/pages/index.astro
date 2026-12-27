@@ -1,0 +1,251 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import puzzles from "../data/puzzles.json";
+import { CELL_COUNT } from "../lib/puzzle";
+---
+
+<BaseLayout
+  title="ねこの場所取り"
+  description="8匹の猫を、けんかしないように8つの部屋へ1匹ずつ入れるロジックパズル。全30問。"
+>
+  <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+    <symbol id="cat" viewBox="0 0 40 40">
+      <g stroke="#3b2a22" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M6 5 16 11h8L34 5v17a14 13 0 0 1-28 0Z" fill="var(--fur)"></path>
+        <path d="M17 11.500v4M20 11.500v5M23 11.500v4M2 21l7 1.500M2 27l7-1M38 21l-7 1.500M38 27l-7-1" fill="none"></path>
+        <path d="M20 28.500q-2.500 3-5 .8M20 28.500q2.500 3 5 .8" fill="none"></path>
+      </g>
+      <ellipse cx="14" cy="21.500" rx="2" ry="2.800" fill="#3b2a22"></ellipse>
+      <ellipse cx="26" cy="21.500" rx="2" ry="2.800" fill="#3b2a22"></ellipse>
+      <circle cx="14.700" cy="20.500" r=".8" fill="#fff"></circle>
+      <circle cx="26.700" cy="20.500" r=".8" fill="#fff"></circle>
+      <path d="M17.800 25.500h4.400L20 28.500Z" fill="#d9626b"></path>
+    </symbol>
+  </svg>
+
+  <header class="roof">
+    <h1>ねこの場所取り</h1>
+  </header>
+
+  <section class="house" aria-label="パズル">
+    <div class="bar">
+      <button id="prev" type="button" aria-label="前の問題">‹</button>
+      <select id="number" aria-label="問題を選ぶ">
+        {puzzles.map((_, i) => <option value={i}>{i + 1}問目</option>)}
+      </select>
+      <button id="next" type="button" aria-label="次の問題">›</button>
+      <span id="count">0/8匹</span>
+      <span id="time" aria-label="経過時間">0:00</span>
+    </div>
+
+    <div id="board" class="board" role="group" aria-label="8行8列の盤面。矢印キーで移動、Enterで切り替え">
+      {
+        Array.from({ length: CELL_COUNT }, (_, i) => (
+          <button class="cell" type="button" tabindex={i === 0 ? 0 : -1}>
+            <svg class="cat" aria-hidden="true">
+              <use href="#cat" />
+            </svg>
+            <svg class="cross" viewBox="0 0 10 10" aria-hidden="true">
+              <path d="m2 2 6 6M8 2 2 8" />
+            </svg>
+          </button>
+        ))
+      }
+    </div>
+
+    <p id="message" class="message" role="status"></p>
+
+    <div class="actions">
+      <button id="undo" type="button">1手戻す</button>
+      <button id="reset" type="button">はじめから</button>
+    </div>
+  </section>
+
+  <section class="rules">
+    <h2>遊び方</h2>
+    <p>猫たちは、近くにほかの猫がいると落ち着きません。8匹の居場所を見つけてください。</p>
+    <ul>
+      <li>1つの部屋（同じ色）に1匹</li>
+      <li>縦の列にも、横の行にも1匹ずつ</li>
+      <li>斜めも含めて、隣り合えない</li>
+    </ul>
+    <p>マスを押すたびに「✕ → 猫 → 空」と切り替わります。✕は、猫が入れないマスの目印です。</p>
+    <p>どの問題も答えは1つで、当てずっぽうなしで解けます。記録はこのブラウザの中にだけ残ります。</p>
+    <noscript><p>遊ぶには、JavaScriptを有効にしてください。</p></noscript>
+  </section>
+</BaseLayout>
+
+<style>
+  .roof {
+    display: grid;
+    place-items: end center;
+    height: clamp(5rem, 22vw, 7rem);
+    margin-inline: -0.5rem;
+    padding-bottom: 0.6rem;
+    background: #c8503c;
+    clip-path: polygon(22% 0, 78% 0, 100% 100%, 0 100%);
+  }
+  h1 {
+    margin: 0;
+    font-size: clamp(1.6rem, 7.5vw, 2.3rem);
+    line-height: 1.1;
+  }
+  .house {
+    padding: 0.75rem;
+    background: var(--plaster);
+    color: var(--wall);
+    border-radius: 0 0 0.75rem 0.75rem;
+  }
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin-bottom: 0.5rem;
+    font-variant-numeric: tabular-nums;
+  }
+  #count {
+    margin-left: auto;
+  }
+  #time {
+    min-width: 2.75em;
+    text-align: right;
+  }
+  .bar select,
+  .bar button,
+  .actions button {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    border: 2px solid var(--wall);
+    border-radius: 0.6rem;
+    background: #fff;
+    color: inherit;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  button:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+  #next.ready {
+    background: var(--accent);
+  }
+  .actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+  }
+
+  .board {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    border: 4px solid var(--wall);
+    border-radius: 0.4rem;
+    overflow: hidden;
+    touch-action: manipulation;
+  }
+  .cell {
+    position: relative;
+    aspect-ratio: 1;
+    min-width: 0;
+    padding: 0;
+    border: 0 solid var(--wall);
+    border-radius: 0;
+    background: var(--floor, #ddd);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* 部屋の中のマス目は細く、部屋の境目は太い壁にする */
+  .cell::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: solid rgb(59 42 34 / 0.18);
+    border-width: 1px 0 0 1px;
+  }
+  .cell:global([data-wall-top]) {
+    border-top-width: 3px;
+  }
+  .cell:global([data-wall-left]) {
+    border-left-width: 3px;
+  }
+  .cell:focus-visible {
+    z-index: 1;
+    outline: 3px solid #0b57d0;
+    outline-offset: -3px;
+  }
+  .cell svg {
+    position: absolute;
+    inset: 8%;
+    width: 84%;
+    height: 84%;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .cell:global([data-mark="1"]) .cross,
+  .cell:global([data-mark="2"]) .cat {
+    visibility: visible;
+  }
+  .cross {
+    fill: none;
+    stroke: rgb(59 42 34 / 0.6);
+    stroke-width: 1.1;
+    stroke-linecap: round;
+    scale: 0.6;
+  }
+  /* けんか中：赤い枠と「！」で示す */
+  .cell:global([data-clash]) {
+    box-shadow: inset 0 0 0 4px #c4161c;
+  }
+  .cell:global([data-clash])::after {
+    content: "！";
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 1.25em;
+    background: #c4161c;
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+  .message {
+    min-height: 1.6em;
+    margin: 0.5rem 0;
+    text-align: center;
+    font-weight: 700;
+  }
+
+  .board:global(.solved) .cat {
+    animation: hop 0.5s ease-out;
+  }
+  @keyframes hop {
+    40% {
+      transform: translateY(-18%);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .board:global(.solved) .cat {
+      animation: none;
+    }
+  }
+
+  .rules {
+    padding: 0.5rem 0.25rem 1rem;
+  }
+  .rules h2 {
+    margin: 0.75rem 0 0;
+    font-size: 1.2rem;
+  }
+  .rules p,
+  .rules ul {
+    margin: 0.5rem 0;
+  }
+  .rules ul {
+    padding-left: 1.4em;
+  }
+</style>
+
+<script>
+  import "../scripts/game";
+</script>

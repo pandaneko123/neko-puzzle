@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.astro/
+.wrangler/
+worker-configuration.d.ts
+
+# 秘密情報
+.env
+.env.*
+.dev.vars
+.dev.vars.*
+
+# 個人の設定
+.claude/settings.local.json
+CLAUDE.local.md
+*.log

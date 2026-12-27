@@ -1,0 +1,53 @@
+---
+interface Props {
+  title: string;
+  description?: string;
+}
+const { title, description } = Astro.props;
+---
+
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    {description && <meta name="description" content={description} />}
+    <meta name="theme-color" content="#1f5c63" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>{title}</title>
+  </head>
+  <body>
+    <main>
+      <slot />
+    </main>
+  </body>
+</html>
+
+<style is:global>
+  :root {
+    color-scheme: light;
+    --sky: #1f5c63;
+    --wall: #3b2a22;
+    --plaster: #fff6e6;
+    --accent: #f2b632;
+    font-family:
+      "Hiragino Maru Gothic ProN", "BIZ UDPGothic", system-ui, sans-serif;
+    line-height: 1.6;
+  }
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    margin: 0;
+    background: var(--sky);
+    color: var(--plaster);
+  }
+  main {
+    max-width: 30rem;
+    margin: 0 auto;
+    padding: 1rem;
+  }
+  a {
+    color: var(--accent);
+  }
+</style>
