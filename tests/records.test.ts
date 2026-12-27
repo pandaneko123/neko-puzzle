@@ -127,7 +127,7 @@ describe("受け付けないもの", () => {
     ["知らない問題", { ...record, puzzle: "0".repeat(64) }],
     ["番号の形が違う", { ...record, player: "1" }],
     ["名前が空", { ...record, name: "  " }],
-    ["速すぎる", { ...record, seconds: 2 }],
+    ["速すぎる", { ...record, seconds: 1 }],
     ["秒数が整数ではない", { ...record, seconds: 3.5 }],
     ["秒数が文字", { ...record, seconds: "60" }],
   ])("%s", async (_, body) => {

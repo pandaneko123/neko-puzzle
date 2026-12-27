@@ -3,7 +3,7 @@ import puzzles from "../data/puzzles.json";
 
 export const NAME_MAX = 12;
 // 人が解ける速さではない記録と、開いたまま忘れられた記録は受け付けない
-const SECONDS_MIN = 3;
+const SECONDS_MIN = 2;
 const SECONDS_MAX = 24 * 60 * 60;
 
 export type RankingEntry = { name: string; seconds: number };

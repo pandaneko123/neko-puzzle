@@ -1,4 +1,4 @@
-// PLAN のうち、まだない問題を作り、src/data/puzzles.json の後ろに足す。
+// PLAN に足りない問題を作り、src/data/puzzles.json に加えて、やさしい順に並べ直す。
 // 公開した問題は、遊んだ人の記録が使えなくなるので、作り直さない。
 import { readFileSync, writeFileSync } from "node:fs";
 import {
@@ -8,22 +8,16 @@ import {
   findSolutions,
   measureEffort,
   rowOf,
+  sizeOf,
   solveByLogic,
 } from "../src/lib/puzzle.ts";
 
 const SEED = 20261227;
-/** PLAN より前からある問題の数。前の版のこのファイルで作った */
-const EARLIER_COUNT = 40;
-// 41問目からの、大きさと星。増やすときは後ろに書き足す
-const PLAN: { size: number; stars: number[] }[] = [
-  { size: 6, stars: [1, 1, 2] },
-  { size: 7, stars: [2, 3, 4] },
-  { size: 8, stars: [5, 5, 5, 6, 6] },
-  { size: 9, stars: [5, 5, 6, 6, 6] },
-  { size: 10, stars: [5, 5, 6, 6] },
-  // 大きくてもやさしい問題
-  { size: 9, stars: [1, 1, 2, 2, 3] },
-  { size: 10, stars: [1, 1, 2, 2, 3] },
+// その大きさと星の問題を、全部で count 問にする。tries は、作り比べていちばん難しいものを選ぶ回数
+const PLAN: { size: number; stars: number; count: number; tries?: number }[] = [
+  { size: 4, stars: 0, count: 2 },
+  { size: 5, stars: 0, count: 2 },
+  { size: 10, stars: 6, count: 2, tries: 30 },
 ];
 
 let size = 0;
@@ -156,18 +150,35 @@ function makePuzzle(goal: number): string {
   }
 }
 
+/** 並べ替えと難問の比べ合いに使う手間。星6も比べられるよう、仮置きを2か所まで重ねて数える */
+const deepEffort = (rooms: string) => {
+  const effort = measureEffort(rooms);
+  return effort === Infinity ? measureEffort(rooms, 2) : effort;
+};
+
 const file = new URL("../src/data/puzzles.json", import.meta.url);
 const puzzles: string[] = JSON.parse(readFileSync(file, "utf8"));
-const goals = PLAN.flatMap(({ size, stars }) => stars.map((goal) => ({ size, goal })));
+const starsOf = (rooms: string) => countStars(measureEffort(rooms));
 
-for (const { size: side, goal } of goals.slice(puzzles.length - EARLIER_COUNT)) {
-  size = side;
-  // 問題ごとに乱数を始め直し、あとから足しても同じ問題ができるようにする
-  state = SEED + puzzles.length;
-  let rooms = makePuzzle(goal);
-  while (puzzles.includes(rooms)) rooms = makePuzzle(goal);
-  puzzles.push(rooms);
-  console.log(`${puzzles.length}問目 ${side}×${side} 星${goal} 手間${measureEffort(rooms)}`);
+for (const { size: side, stars, count, tries = 1 } of PLAN) {
+  const isSame = (rooms: string) => sizeOf(rooms) === side && starsOf(rooms) === stars;
+  while (puzzles.filter(isSame).length < count) {
+    size = side;
+    state = SEED + puzzles.length;
+    const made: string[] = [];
+    while (made.length < tries) {
+      const rooms = makePuzzle(stars);
+      if (!puzzles.includes(rooms) && !made.includes(rooms)) made.push(rooms);
+    }
+    made.sort((a, b) => deepEffort(b) - deepEffort(a));
+    puzzles.push(made[0]);
+    console.log(`追加 ${side}×${side} 星${stars} 手間${deepEffort(made[0])}`);
+  }
 }
 
-writeFileSync(file, JSON.stringify(puzzles, null, 2) + "\n");
+const sorted = puzzles
+  .map((rooms) => ({ rooms, stars: starsOf(rooms), size: sizeOf(rooms), effort: deepEffort(rooms) }))
+  .sort((a, b) => a.stars - b.stars || a.size - b.size || a.effort - b.effort)
+  .map(({ rooms }) => rooms);
+writeFileSync(file, JSON.stringify(sorted, null, 2) + "\n");
+console.log(`${sorted.length}問`);

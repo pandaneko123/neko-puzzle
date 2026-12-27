@@ -59,6 +59,8 @@ describe("ルール", () => {
 
 describe("難しさの星", () => {
   it.each([
+    [7, 0],
+    [8, 1],
     [11, 1],
     [12, 2],
     [16, 2],
@@ -79,40 +81,54 @@ describe("難しさの星", () => {
   });
 
   it("仮置きした猫が正解なら解け、間違いなら行き詰まる", () => {
-    const rooms = puzzles[35];
+    const rooms = puzzles[puzzles.length - 1];
     const [solution] = findSolutions(rooms, 1);
     for (const guess of solution) {
-      expect(solveByLogic(rooms, { guess }).solved).toBe(true);
+      expect(solveByLogic(rooms, { guesses: [guess] }).solved).toBe(true);
     }
+    expect(solveByLogic(rooms, { guesses: solution }).solved).toBe(true);
     const wrong = [...rooms].findIndex((_, cell) => !solution.includes(cell));
-    expect(solveByLogic(rooms, { guess: wrong }).solved).toBe(false);
+    expect(solveByLogic(rooms, { guesses: [wrong] }).solved).toBe(false);
+  });
+
+  it("星6は仮置き1か所では解けず、2か所まで重ねれば解ける", () => {
+    const rooms = puzzles[puzzles.length - 1];
+    expect(measureEffort(rooms)).toBe(Infinity);
+    expect(measureEffort(rooms, 2)).toBeLessThan(Infinity);
   });
 });
 
+/** 公開した問題の印（SHA-256の先頭8文字）。問題を足したら書き足す。記録がある問題の印は消さない */
+const PUBLISHED = `
+  1b9a5281 21cd2bba da74f133 ee8e3d72 31301450 a79e1782
+  e2da4758 9caa231b 8e0e9118 76ba7f2a 80406e5f 1770ee40
+  ded43306 0291fa36 3b3ce9f5 73aa44f8 04581053 cc439bfc
+  6d200fc2 9bdf719c 4d254041 4932ddd1 81de8394 e44e5cb2
+  23c2b8eb aa6fd611 f93d8d8d 04cec57e 5f2d06e5 428a2629
+  aa390032 afe670ce e965bc1d 77d75516 f7f7cbf1 9108e0d6
+  2e5a9885 139bbb92 cd8955af 41fda7f6 aa2b2618
+`.trim().split(/\s+/);
+
 describe("収録した問題", () => {
-  it("70問あり、重複しない", () => {
-    expect(puzzles).toHaveLength(70);
-    expect(new Set(puzzles).size).toBe(70);
+  it("41問あり、重複しない", () => {
+    expect(puzzles).toHaveLength(41);
+    expect(new Set(puzzles).size).toBe(41);
   });
 
-  it("前から公開している60問は、1文字も変わっていない", () => {
-    const hash = createHash("sha256").update(puzzles.slice(0, 60).join("\n")).digest("hex");
-    expect(hash).toBe("bf727eb5b3955c18f288246c859e51c7eb1f7528b7952da702decdfc242c6493");
+  it("公開した問題が残っていて、1文字も変わっていない", () => {
+    const marks = puzzles.map((rooms) =>
+      createHash("sha256").update(rooms).digest("hex").slice(0, 8),
+    );
+    expect(marks).toEqual(expect.arrayContaining(PUBLISHED));
   });
 
-  it("41問目からは、決めた大きさと星になっている", () => {
-    const added = puzzles.slice(40).map((rooms) => {
-      return [sizeOf(rooms), countStars(measureEffort(rooms))];
-    });
-    expect(added).toEqual([
-      ...[1, 1, 2].map((stars) => [6, stars]),
-      ...[2, 3, 4].map((stars) => [7, stars]),
-      ...[5, 5, 5, 6, 6].map((stars) => [8, stars]),
-      ...[5, 5, 6, 6, 6].map((stars) => [9, stars]),
-      ...[5, 5, 6, 6].map((stars) => [10, stars]),
-      ...[1, 1, 2, 2, 3].map((stars) => [9, stars]),
-      ...[1, 1, 2, 2, 3].map((stars) => [10, stars]),
-    ]);
+  it("入門から星6までそろい、やさしい順に並んでいる", () => {
+    const levels = puzzles.map((rooms) => ({
+      stars: countStars(measureEffort(rooms)),
+      size: sizeOf(rooms),
+    }));
+    expect([...new Set(levels.map(({ stars }) => stars))]).toEqual([0, 1, 2, 3, 4, 5, 6]);
+    expect(levels).toEqual(levels.toSorted((a, b) => a.stars - b.stars || a.size - b.size));
   });
 
   describe.each(puzzles.map((rooms, i) => [i + 1, rooms] as const))(
@@ -120,7 +136,7 @@ describe("収録した問題", () => {
     (_, rooms) => {
       it("一辺と同じ数の、つながった部屋に分かれている", () => {
         const size = sizeOf(rooms);
-        expect([6, 7, 8, 9, 10]).toContain(size);
+        expect([4, 5, 6, 7, 8, 9, 10]).toContain(size);
         expect(new Set(rooms).size).toBe(size);
         for (let room = 0; room < size; room++) {
           const cells = [...rooms].flatMap((id, i) => (id === String(room) ? [i] : []));

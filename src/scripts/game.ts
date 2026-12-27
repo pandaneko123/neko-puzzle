@@ -6,7 +6,7 @@ import {
   parseProgress,
   type Progress,
 } from "../lib/progress";
-import { MAX_STARS, colOf, findClashes, isSolved, rowOf, sizeOf } from "../lib/puzzle";
+import { MAX_STARS, colOf, findClashes, isSolved, rowOf, sizeOf, starLabel } from "../lib/puzzle";
 import { startRanking } from "./ranking";
 import { read, write } from "./storage";
 
@@ -60,7 +60,7 @@ const starsOf = (puzzle: number) => Number(numberSelect.options[puzzle].dataset.
 /** 選択欄に大きさと星を出し、一度でも解いた問題には✓を付ける */
 function labelOption(puzzle: number, { best }: Progress) {
   const side = sizeOf(puzzles[puzzle]);
-  numberSelect.options[puzzle].text = `${puzzle + 1}問目${best === null ? "" : "✓"} ${side}×${side} ${"★".repeat(starsOf(puzzle))}`;
+  numberSelect.options[puzzle].text = `${puzzle + 1}問目${best === null ? "" : "✓"} ${side}×${side} ${starLabel(starsOf(puzzle))}`;
 }
 
 /** 部屋の色と壁を描く。始めるまでは、問題がわからないよう何も描かない */
@@ -124,7 +124,8 @@ function open(nextIndex: number) {
   rooms = puzzles[index];
   progress = readProgress(rooms);
   history = [];
-  write(CURRENT_KEY, String(index));
+  // 番号は問題を足すと変わるので、部屋の配置で覚える
+  write(CURRENT_KEY, rooms);
 
   size = sizeOf(rooms);
   cellButtons = allButtons.slice(0, rooms.length);
@@ -139,8 +140,12 @@ function open(nextIndex: number) {
   );
 
   const stars = starsOf(index);
-  element("stars").textContent = "★".repeat(stars) + "☆".repeat(MAX_STARS - stars);
-  element("stars").setAttribute("aria-label", `${MAX_STARS}段階で${stars}`);
+  element("stars").textContent =
+    stars === 0 ? starLabel(stars) : "★".repeat(stars) + "☆".repeat(MAX_STARS - stars);
+  element("stars").setAttribute(
+    "aria-label",
+    stars === 0 ? starLabel(stars) : `${MAX_STARS}段階で${stars}`,
+  );
 
   render();
 }
@@ -235,6 +240,5 @@ setInterval(() => {
 }, 1000);
 
 puzzles.forEach((id, puzzle) => labelOption(puzzle, readProgress(id)));
-const saved = Number(read(CURRENT_KEY));
-open(Number.isInteger(saved) && saved >= 0 && saved < puzzles.length ? saved : 0);
+open(Math.max(0, puzzles.indexOf(read(CURRENT_KEY) ?? "")));
 void ranking.sendAndShow();

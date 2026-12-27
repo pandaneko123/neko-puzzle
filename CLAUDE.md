@@ -5,7 +5,7 @@
 ## コマンド
 - `pnpm dev`：ビルドして手元で起動する（http://localhost:8787）。画面を直したら起動し直す
 - `pnpm check`：型チェック・ビルド・テストをまとめて行う
-- `pnpm puzzles`：`generate-puzzles.ts` の `PLAN` に書き足した分だけ、問題を作って後ろに足す。公開した問題は、遊んだ人の記録が使えなくなるので変えない
+- `pnpm puzzles`：`generate-puzzles.ts` の `PLAN` に足りない分だけ問題を作り、やさしい順に並べ直す。公開した問題は、遊んだ人の記録が使えなくなるので変えない
 
 ## 構成
 - `src/pages/index.astro`：画面の見た目

@@ -1,18 +1,23 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import puzzles from "../data/puzzles.json";
-import { MAX_SIZE, countStars, measureEffort, sizeOf } from "../lib/puzzle";
+import { MAX_SIZE, countStars, measureEffort, sizeOf, starLabel } from "../lib/puzzle";
 import { NAME_MAX } from "../lib/record";
 
-const options = puzzles.map((rooms) => ({
+const options = puzzles.map((rooms, i) => ({
+  value: i,
   size: sizeOf(rooms),
   stars: countStars(measureEffort(rooms)),
+}));
+const groups = [...new Set(options.map(({ stars }) => stars))].map((stars) => ({
+  label: starLabel(stars),
+  options: options.filter((option) => option.stars === stars),
 }));
 ---
 
 <BaseLayout
   title="ねこの場所取り"
-  description="猫たちを、けんかしないように部屋へ1匹ずつ入れるロジックパズル。6×6から10×10まで、全70問。"
+  description="猫たちを、けんかしないように部屋へ1匹ずつ入れるロジックパズル。4×4から10×10まで、全41問。"
 >
   <svg width="0" height="0" aria-hidden="true" style="position:absolute">
     <symbol id="cat" viewBox="0 0 40 40">
@@ -38,10 +43,14 @@ const options = puzzles.map((rooms) => ({
       <button id="prev" type="button" aria-label="前の問題">‹</button>
       <select id="number" aria-label="問題を選ぶ">
         {
-          options.map(({ size, stars }, i) => (
-            <option value={i} data-stars={stars}>
-              {`${i + 1}問目 ${size}×${size} ${"★".repeat(stars)}`}
-            </option>
+          groups.map(({ label, options }) => (
+            <optgroup label={label}>
+              {options.map(({ value, size, stars }) => (
+                <option value={value} data-stars={stars}>
+                  {`${value + 1}問目 ${size}×${size} ${label}`}
+                </option>
+              ))}
+            </optgroup>
           ))
         }
       </select>
@@ -121,7 +130,7 @@ const options = puzzles.map((rooms) => ({
     <p>「スタート」を押すと盤面が見えて、時間が動き始めます。</p>
     <p>マスを押すたびに「✕ → 猫 → 空」と切り替わります。✕は、猫が入れないマスの目印です。</p>
     <p>
-      盤面は6×6から10×10まであり、部屋と猫の数は一辺のマスの数と同じです。★の数は難しさの目安で、解くのにかかる手間から付けています。
+      盤面は4×4から10×10まであり、部屋と猫の数は一辺のマスの数と同じです。初めてなら、入門からどうぞ。★の数は難しさの目安で、解くのにかかる手間から付けています。
     </p>
     <p>どの問題も答えは1つで、当てずっぽうなしで解けます。途中経過は、このブラウザの中に残ります。</p>
     <noscript><p>遊ぶには、JavaScriptを有効にしてください。</p></noscript>
