@@ -4,6 +4,7 @@ import puzzles from "../src/data/puzzles.json";
 import {
   colOf,
   countStars,
+  findAutoCrosses,
   findClashes,
   findSolutions,
   isSolved,
@@ -18,6 +19,32 @@ const makeStripes = (size: number) =>
   Array.from({ length: size }, (_, i) => String(i).repeat(size)).join("");
 const stripes = makeStripes(8);
 const at = (row: number, col: number, size = 8) => row * size + col;
+
+describe("自動の✕", () => {
+  it("縦と横の全部と、斜めの隣だけに付く", () => {
+    const expected = [
+      // 上下の列と、左右の行
+      [0, 1], [2, 1], [3, 1], [4, 1], [1, 0], [1, 2], [1, 3], [1, 4],
+      // 斜めの隣
+      [0, 0], [0, 2], [2, 0], [2, 2],
+    ].map(([row, col]) => at(row, col, 5));
+    expect(findAutoCrosses(5, [at(1, 1, 5)])).toEqual(new Set(expected));
+  });
+
+  it("角の猫でも、反対側の端へはみ出さない", () => {
+    const crosses = findAutoCrosses(5, [at(0, 4, 5)]);
+    expect(crosses.has(at(1, 3, 5))).toBe(true);
+    expect(crosses.has(at(1, 0, 5))).toBe(false);
+    expect(crosses.size).toBe(9);
+  });
+
+  it("猫のいるマスには付かない。猫がいなければ何も付かない", () => {
+    const cats = [at(0, 0, 5), at(0, 3, 5)];
+    const crosses = findAutoCrosses(5, cats);
+    expect(cats.some((cat) => crosses.has(cat))).toBe(false);
+    expect(findAutoCrosses(5, []).size).toBe(0);
+  });
+});
 
 describe("ルール", () => {
   it.each([

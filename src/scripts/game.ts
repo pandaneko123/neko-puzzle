@@ -8,12 +8,22 @@ import {
   suspend,
   type Progress,
 } from "../lib/progress";
-import { MAX_STARS, colOf, findClashes, isSolved, rowOf, sizeOf, starLabel } from "../lib/puzzle";
+import {
+  MAX_STARS,
+  colOf,
+  findAutoCrosses,
+  findClashes,
+  isSolved,
+  rowOf,
+  sizeOf,
+  starLabel,
+} from "../lib/puzzle";
 import { startRanking } from "./ranking";
 import { read, write } from "./storage";
 
 const MARK_NAMES = ["空", "✕", "猫"];
 const CURRENT_KEY = "neko:current";
+const AUTO_KEY = "neko:auto-cross";
 
 const element = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const world = element("world");
@@ -31,6 +41,7 @@ const nextButton = element<HTMLButtonElement>("next");
 const undoButton = element<HTMLButtonElement>("undo");
 const resetButton = element<HTMLButtonElement>("reset");
 const numberSelect = element<HTMLSelectElement>("number");
+const autoCheck = element<HTMLInputElement>("auto-cross");
 // ページにはいちばん大きい盤面の分のマスがある。小さい盤面では、余りを隠す
 const allButtons = [...board.querySelectorAll<HTMLButtonElement>(".cell")];
 
@@ -100,14 +111,25 @@ function drawRooms() {
   });
 }
 
+const findCats = () =>
+  [...progress.cells].flatMap((mark, cell) => (mark === "2" ? [cell] : []));
+
+/** 画面に出すマスの状態。自動の✕は保存せず、猫の場所から毎回決める。解けたあとは付けない */
+function shownMarks(): number[] {
+  const crosses =
+    autoCheck.checked && !progress.solved ? findAutoCrosses(size, findCats()) : new Set<number>();
+  return [...progress.cells].map((mark, cell) => (crosses.has(cell) ? 1 : Number(mark)));
+}
+
 function render() {
   drawRooms();
-  const cats = [...progress.cells].flatMap((mark, cell) => (mark === "2" ? [cell] : []));
+  const cats = findCats();
+  const marks = shownMarks();
   const visible = isVisible();
   const clashing = findClashes(rooms, visible ? cats : []);
 
   cellButtons.forEach((button, cell) => {
-    const mark = Number(progress.cells[cell]);
+    const mark = marks[cell];
     const clash = clashing.has(cell);
     const place = `${rowOf(cell, size) + 1}行${colOf(cell, size) + 1}列`;
     button.dataset.mark = String(mark);
@@ -188,11 +210,10 @@ function press(cell: number) {
   if (!isVisible() || progress.solved) return;
   history.push(progress.cells);
   const marks = [...progress.cells];
-  marks[cell] = String((Number(marks[cell]) + 1) % MARK_NAMES.length);
+  marks[cell] = String((shownMarks()[cell] + 1) % MARK_NAMES.length);
   progress.cells = marks.join("");
 
-  const cats = marks.flatMap((mark, i) => (mark === "2" ? [i] : []));
-  if (isSolved(rooms, cats)) {
+  if (isSolved(rooms, findCats())) {
     progress.solved = true;
     progress.best = Math.min(progress.best ?? Infinity, progress.seconds);
     progress.first ??= progress.seconds;
@@ -233,6 +254,12 @@ startButton.addEventListener("click", () => {
   save();
   render();
   focusCell(0);
+});
+
+autoCheck.checked = read(AUTO_KEY) === "1";
+autoCheck.addEventListener("change", () => {
+  write(AUTO_KEY, autoCheck.checked ? "1" : "0");
+  render();
 });
 
 undoButton.addEventListener("click", () => {

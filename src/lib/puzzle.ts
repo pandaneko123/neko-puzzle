@@ -27,6 +27,22 @@ export function findClashes(rooms: string, cats: number[]): Set<number> {
   return new Set(cats.filter((a) => cats.some((b) => clashes(rooms, a, b))));
 }
 
+/** 自動で✕を付けるマス。猫の縦と横の全部と、斜めの隣。同じ部屋のマスは、自分で考えるところとして残す */
+export function findAutoCrosses(size: number, cats: number[]): Set<number> {
+  const cells = Array.from({ length: size * size }, (_, cell) => cell);
+  return new Set(
+    cells.filter(
+      (cell) =>
+        !cats.includes(cell) &&
+        cats.some((cat) => {
+          const rowGap = Math.abs(rowOf(cell, size) - rowOf(cat, size));
+          const colGap = Math.abs(colOf(cell, size) - colOf(cat, size));
+          return rowGap === 0 || colGap === 0 || (rowGap === 1 && colGap === 1);
+        }),
+    ),
+  );
+}
+
 export function isSolved(rooms: string, cats: number[]): boolean {
   return cats.length === sizeOf(rooms) && findClashes(rooms, cats).size === 0;
 }

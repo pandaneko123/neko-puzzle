@@ -233,6 +233,7 @@ const taps = [
         </div>
       </div>
 
+      <label class="auto"><input id="auto-cross" type="checkbox" autocomplete="off" />自動✕</label>
       <p id="message" class="message" role="status"></p>
 
       <div class="actions">
@@ -694,9 +695,27 @@ const taps = [
     font-weight: 700;
     line-height: 1.25;
   }
+  .auto {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: fit-content;
+    min-height: 2.75rem;
+    margin-left: auto;
+    padding-inline: 0.5rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .auto input {
+    width: 1.4rem;
+    height: 1.4rem;
+    margin: 0;
+    accent-color: #2e7d4f;
+    cursor: inherit;
+  }
   .message {
     min-height: 1.6em;
-    margin: 0.5rem 0;
+    margin: 0 0 0.5rem;
     text-align: center;
     font-weight: 700;
   }
