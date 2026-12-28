@@ -1,4 +1,5 @@
 import puzzles from "../data/puzzles.json";
+import { FLOORS, FURS } from "../lib/colors";
 import {
   emptyCells,
   formatTime,
@@ -11,9 +12,6 @@ import { MAX_STARS, colOf, findClashes, isSolved, rowOf, sizeOf, starLabel } fro
 import { startRanking } from "./ranking";
 import { read, write } from "./storage";
 
-// 部屋の色と、その部屋に入る猫の毛色
-const FLOORS = ["#f6cf65", "#93c47d", "#86bce8", "#f0907a", "#bd9be0", "#f7bfd0", "#d3ab7c", "#93ddd0", "#fbf9f4", "#a9a9ad"];
-const FURS = ["#fff", "#f4a340", "#fbe3bd", "#8d8f98", "#fff", "#c98a55", "#fff4dc", "#f4a340", "#8d8f98", "#fff"];
 const MARK_NAMES = ["空", "✕", "猫"];
 const CURRENT_KEY = "neko:current";
 
@@ -21,6 +19,7 @@ const element = <T extends HTMLElement>(id: string) => document.getElementById(i
 const world = element("world");
 const menu = element("menu");
 const game = element("game");
+const tabs = [...menu.querySelectorAll<HTMLButtonElement>(".tabs button")];
 const puzzleButtons = [...menu.querySelectorAll<HTMLButtonElement>(".puzzle")];
 const menuButton = element<HTMLButtonElement>("to-menu");
 const board = element("board");
@@ -277,6 +276,20 @@ function showMenu() {
   void ranking.showScores();
 }
 menuButton.addEventListener("click", showMenu);
+
+tabs.forEach((tab) => {
+  tab.addEventListener("click", () => {
+    for (const other of tabs) {
+      const selected = other === tab;
+      if (selected) other.setAttribute("aria-current", "true");
+      else other.removeAttribute("aria-current");
+      element(other.getAttribute("aria-controls")!).hidden = !selected;
+    }
+    // 下まで見ていたときは、切り替えた先の始まりへ戻す
+    if (scrollY > menu.offsetTop) scrollTo(0, menu.offsetTop);
+    void ranking.showScores();
+  });
+});
 
 puzzleButtons.forEach((button, puzzle) => {
   button.addEventListener("click", () => {
