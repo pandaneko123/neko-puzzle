@@ -77,7 +77,6 @@ function labelPuzzle(puzzle: number, { best, paused }: Progress) {
   button.setAttribute("aria-label", text);
   button.toggleAttribute("data-paused", paused);
   button.toggleAttribute("data-solved", best !== null);
-  button.querySelector<HTMLElement>(".check")!.hidden = best === null;
   button.querySelector(".puzzle-note")!.textContent = paused ? "中断" : `${side}×${side}`;
 }
 
