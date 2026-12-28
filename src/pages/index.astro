@@ -238,9 +238,15 @@ const groups = [...new Set(options.map(({ stars }) => stars))].map((stars) => ({
   .note {
     font-size: 0.875rem;
   }
+  /* 使えない古いブラウザでは「1.」と表示される */
+  @counter-style rank {
+    system: extends decimal;
+    suffix: "位 ";
+  }
   .ranking ol {
     margin: 0.5rem 0;
-    padding-left: 2em;
+    padding-left: 3em;
+    list-style-type: rank;
     font-variant-numeric: tabular-nums;
   }
   .ranking ol :global(li) {
