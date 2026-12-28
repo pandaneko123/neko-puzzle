@@ -140,6 +140,69 @@ describe("総合順位", () => {
   });
 });
 
+describe("見ている本人の順位", () => {
+  beforeAll(async () => {
+    await worker.dispose();
+    await startWorker();
+    // 1番の人がいちばん速く、12番の人がいちばん遅い
+    for (let n = 1; n <= 12; n++) {
+      await post({ ...record, player: player(n), name: `猫${n}`, seconds: 10 + n });
+    }
+  }, 60_000);
+
+  type Entry = { name: string; myRank?: number };
+  const view = async (path: string, viewer: string) =>
+    (await (
+      await worker.fetch(`http://example.com${path}`, { headers: { "x-player": viewer } })
+    ).json()) as Entry[];
+  const path = `/api/records?puzzle=${puzzles[0]}`;
+
+  it("表の中にいれば、本人の行だけに順位が付く", async () => {
+    const entries = await view(path, player(3));
+    expect(entries).toHaveLength(10);
+    expect(entries[2]).toEqual({ name: "猫3", seconds: 13, myRank: 3 });
+    expect(entries.filter((entry) => "myRank" in entry)).toHaveLength(1);
+  });
+
+  it("圏外なら、最後に本人の行が増える", async () => {
+    const entries = await view(path, player(12));
+    expect(entries).toHaveLength(11);
+    expect(entries[10]).toEqual({ name: "猫12", seconds: 22, myRank: 12 });
+  });
+
+  it("総合順位も同じ。圏外で点数が同じ人は、同じ順位にする", async () => {
+    expect((await view("/api/scores", player(1)))[0]).toEqual({
+      name: "猫1",
+      points: 12,
+      myRank: 1,
+    });
+    // 12番の人が別の問題も解き、11番の人と同じ2点になる
+    await post({ ...record, puzzle: puzzles[1], player: player(12), name: "猫12" });
+    for (const n of [11, 12]) {
+      const entries = await view("/api/scores", player(n));
+      expect(entries).toHaveLength(6);
+      expect(entries[5]).toEqual({ name: `猫${n}`, points: 2, myRank: 11 });
+    }
+  });
+
+  it("記録のない人には何も足さず、番号はどこにも返さない", async () => {
+    for (const target of [path, "/api/scores"]) {
+      const entries = await view(target, player(99));
+      expect(entries.some((entry) => "myRank" in entry)).toBe(false);
+      expect(JSON.stringify(await view(target, player(12)))).not.toContain("00000000-");
+    }
+  });
+
+  it("番号の形が違えば断る", async () => {
+    for (const target of [path, "/api/scores"]) {
+      const response = await worker.fetch(`http://example.com${target}`, {
+        headers: { "x-player": "1" },
+      });
+      expect(response.status).toBe(400);
+    }
+  });
+});
+
 describe("受け付けないもの", () => {
   it.each([
     ["JSONではない", "{"],

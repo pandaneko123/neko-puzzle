@@ -6,10 +6,20 @@ export const NAME_MAX = 12;
 const SECONDS_MIN = 2;
 const SECONDS_MAX = 24 * 60 * 60;
 
-export type RankingEntry = { name: string; seconds: number };
+/** 順位表に出す人数。見ている本人がこれより下なら、最後に本人の行が1つ増える */
+export const RANKING_SIZE = 10;
+export const SCORES_SIZE = 5;
+
+/** 見ている本人の番号を送るヘッダー。記録に残りやすいURLには載せない */
+export const PLAYER_HEADER = "x-player";
+
+/** 見ている本人の行にだけ、順位を付ける */
+type Mine = { myRank?: number };
+
+export type RankingEntry = { name: string; seconds: number } & Mine;
 
 /** 総合順位 */
-export type ScoreEntry = { name: string; points: number };
+export type ScoreEntry = { name: string; points: number } & Mine;
 
 export type RecordInput = {
   /** 問題の部屋の配置 */
@@ -22,6 +32,9 @@ export type RecordInput = {
 
 export const isPuzzle = (value: unknown): value is string =>
   typeof value === "string" && puzzles.includes(value);
+
+export const isPlayer = (value: unknown): value is string =>
+  typeof value === "string" && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(value);
 
 /** 前後の空白を除いた名前。使えない名前なら null */
 export function cleanName(value: unknown): string | null {
@@ -40,8 +53,7 @@ export function parseRecord(data: unknown): RecordInput | null {
   const name = cleanName(rawName);
   if (
     !isPuzzle(puzzle) ||
-    typeof player !== "string" ||
-    !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(player) ||
+    !isPlayer(player) ||
     name === null ||
     typeof seconds !== "number" ||
     !Number.isInteger(seconds) ||
