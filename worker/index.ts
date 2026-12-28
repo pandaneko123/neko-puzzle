@@ -2,13 +2,13 @@ import { DurableObject } from "cloudflare:workers";
 import {
   isPuzzle,
   parseRecord,
-  type CrownEntry,
   type RankingEntry,
   type RecordInput,
+  type ScoreEntry,
 } from "../src/lib/record";
 
 const RANKING_SIZE = 10;
-const CROWNS_SIZE = 5;
+const SCORES_SIZE = 5;
 
 /** 順位表。全問題の記録を1か所に保存する */
 export class Leaderboard extends DurableObject<Env> {
@@ -52,17 +52,17 @@ export class Leaderboard extends DurableObject<Env> {
       .toArray();
   }
 
-  /** 1位を取っている問題が多い順。1位の決め方は ranking と同じ */
-  crowns(): CrownEntry[] {
+  /** 点数が多い順。1問解くと1点、勝った人数だけ足す。勝ち負けの決め方は ranking と同じ */
+  scores(): ScoreEntry[] {
     return this.ctx.storage.sql
-      .exec<CrownEntry>(
-        `SELECT MAX(name) AS name, COUNT(*) AS crowns FROM (
-           SELECT player, name, ROW_NUMBER() OVER (
+      .exec<ScoreEntry>(
+        `SELECT MAX(name) AS name, SUM(1 + beaten) AS points FROM (
+           SELECT player, name, COUNT(*) OVER (PARTITION BY puzzle) - ROW_NUMBER() OVER (
              PARTITION BY puzzle ORDER BY seconds, created_at, rowid
-           ) AS place FROM records
+           ) AS beaten FROM records
          )
-         WHERE place = 1 GROUP BY player ORDER BY crowns DESC, player LIMIT ?`,
-        CROWNS_SIZE,
+         GROUP BY player ORDER BY points DESC, player LIMIT ?`,
+        SCORES_SIZE,
       )
       .toArray();
   }
@@ -75,9 +75,9 @@ export default {
     const url = new URL(request.url);
     const leaderboard = env.LEADERBOARD.getByName("main");
 
-    if (url.pathname === "/api/crowns") {
+    if (url.pathname === "/api/scores") {
       if (request.method !== "GET") return fail(405, "Method Not Allowed");
-      return Response.json(await leaderboard.crowns());
+      return Response.json(await leaderboard.scores());
     }
     if (url.pathname !== "/api/records") return fail(404, "Not Found");
 

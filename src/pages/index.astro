@@ -59,11 +59,11 @@ const groups = [...new Set(options.map(({ stars }) => stars))].map((stars) => ({
       }
     </section>
 
-    <section class="ranking" aria-labelledby="crowns-title">
-      <h2 id="crowns-title">総合順位</h2>
-      <p class="note">1位を取った問題の数だけ、王冠がもらえます</p>
-      <ol id="crowns"></ol>
-      <p id="crowns-note" role="status">読み込み中</p>
+    <section class="ranking" aria-labelledby="scores-title">
+      <h2 id="scores-title">総合順位</h2>
+      <p class="note">1問解くと1点、1人に勝つごとに＋1点</p>
+      <ol id="scores"></ol>
+      <p id="scores-note" role="status">読み込み中</p>
     </section>
 
     <section class="rules">

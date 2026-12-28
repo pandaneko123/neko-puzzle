@@ -1,19 +1,19 @@
 // 順位表の表示、ニックネームの入力、記録の送信
 import puzzles from "../data/puzzles.json";
 import { formatTime, type Progress } from "../lib/progress";
-import { NAME_MAX, cleanName, type CrownEntry, type RankingEntry } from "../lib/record";
+import { NAME_MAX, cleanName, type RankingEntry, type ScoreEntry } from "../lib/record";
 import { read, write } from "./storage";
 
 const NAME_KEY = "neko:name";
 const PLAYER_KEY = "neko:player";
 const API = "/api/records";
-const CROWNS_API = "/api/crowns";
+const SCORES_API = "/api/scores";
 
 const element = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const list = element("ranking");
 const note = element("ranking-note");
-const crownList = element("crowns");
-const crownNote = element("crowns-note");
+const scoreList = element("scores");
+const scoreNote = element("scores-note");
 const form = element<HTMLFormElement>("name-form");
 const nameInput = element<HTMLInputElement>("name");
 
@@ -59,22 +59,22 @@ function showEntries(entries: RankingEntry[]) {
 }
 
 /** 総合順位を表示する */
-async function showCrowns() {
+async function showScores() {
   try {
-    const response = await fetch(CROWNS_API);
+    const response = await fetch(SCORES_API);
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const entries = (await response.json()) as CrownEntry[];
-    crownList.replaceChildren(
-      ...entries.map(({ name, crowns }) => {
-        // 王冠の数が同じ人は、同じ順位にする
-        const rank = entries.findIndex((entry) => entry.crowns === crowns) + 1;
-        return createItem(rank, name, `👑 ${crowns}個`);
+    const entries = (await response.json()) as ScoreEntry[];
+    scoreList.replaceChildren(
+      ...entries.map(({ name, points }) => {
+        // 点数が同じ人は、同じ順位にする
+        const rank = entries.findIndex((entry) => entry.points === points) + 1;
+        return createItem(rank, name, `${points}点`);
       }),
     );
-    crownNote.textContent = entries.length === 0 ? "まだ記録がありません" : "";
+    scoreNote.textContent = entries.length === 0 ? "まだ記録がありません" : "";
   } catch (error) {
     console.error(error);
-    crownNote.textContent = "総合順位を読み込めませんでした";
+    scoreNote.textContent = "総合順位を読み込めませんでした";
   }
 }
 
@@ -120,7 +120,7 @@ export function startRanking(game: Game) {
   async function sendAndShow(renamed = false) {
     // 送れなかった記録は、次に解いたときか開いたときに送り直す
     await send(renamed).catch(console.error);
-    await Promise.all([show(), showCrowns()]);
+    await Promise.all([show(), showScores()]);
   }
 
   element("rename").addEventListener("click", () => {
@@ -148,5 +148,5 @@ export function startRanking(game: Game) {
   });
 
   showPlayer();
-  return { show, showCrowns, sendAndShow };
+  return { show, showScores, sendAndShow };
 }

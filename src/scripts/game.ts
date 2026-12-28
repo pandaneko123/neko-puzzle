@@ -271,7 +271,7 @@ function showMenu() {
   menu.hidden = false;
   scrollTo(0, 0);
   puzzleButtons[index].focus({ preventScroll: true });
-  void ranking.showCrowns();
+  void ranking.showScores();
 }
 menuButton.addEventListener("click", showMenu);
 
