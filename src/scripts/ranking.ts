@@ -1,7 +1,16 @@
 // 順位表の表示、ニックネームの入力、記録の送信
 import puzzles from "../data/puzzles.json";
 import { formatTime, type Progress } from "../lib/progress";
-import { NAME_MAX, cleanName, type RankingEntry, type ScoreEntry } from "../lib/record";
+import {
+  NAME_MAX,
+  PLAYER_HEADER,
+  RANKING_SIZE,
+  SCORES_SIZE,
+  cleanName,
+  isPlayer,
+  type RankingEntry,
+  type ScoreEntry,
+} from "../lib/record";
 import { read, write } from "./storage";
 
 const NAME_KEY = "neko:name";
@@ -39,9 +48,19 @@ function showPlayer() {
   form.hidden = name !== null;
 }
 
-function createItem(rank: number, name: string, value: string) {
+/** 順位を読み込む。自分の行がわかるよう、番号があれば一緒に送る */
+async function fetchEntries<T>(url: string): Promise<T[]> {
+  const player = read(PLAYER_KEY);
+  const response = await fetch(url, {
+    headers: isPlayer(player) ? { [PLAYER_HEADER]: player } : {},
+  });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.json();
+}
+
+function createItem(rank: number, name: string, value: string, mine: boolean) {
   const item = document.createElement("li");
-  const texts = { rank: `${rank}位`, name, value };
+  const texts = { rank: `${rank}位`, name, ...(mine && { you: "あなた" }), value };
   for (const [className, text] of Object.entries(texts)) {
     const span = document.createElement("span");
     span.className = className;
@@ -51,27 +70,37 @@ function createItem(rank: number, name: string, value: string) {
   return item;
 }
 
+/** 表の下の1行。outside は、自分が圏外のときだけある */
+function noteText(count: number, outside: { myRank?: number } | undefined, value: string) {
+  if (count === 0) return "まだ記録がありません";
+  return outside ? `あなたは${outside.myRank}位（${value}）` : "";
+}
+
 function showEntries(entries: RankingEntry[]) {
   list.replaceChildren(
-    ...entries.map(({ name, seconds }, i) => createItem(i + 1, name, formatTime(seconds))),
+    ...entries
+      .slice(0, RANKING_SIZE)
+      .map(({ name, seconds, myRank }, i) =>
+        createItem(i + 1, name, formatTime(seconds), myRank !== undefined),
+      ),
   );
-  note.textContent = entries.length === 0 ? "まだ記録がありません" : "";
+  const outside = entries.at(RANKING_SIZE);
+  note.textContent = noteText(entries.length, outside, formatTime(outside?.seconds ?? 0));
 }
 
 /** 総合順位を表示する */
 async function showScores() {
   try {
-    const response = await fetch(SCORES_API);
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const entries = (await response.json()) as ScoreEntry[];
+    const entries = await fetchEntries<ScoreEntry>(SCORES_API);
     scoreList.replaceChildren(
-      ...entries.map(({ name, points }) => {
+      ...entries.slice(0, SCORES_SIZE).map(({ name, points, myRank }) => {
         // 点数が同じ人は、同じ順位にする
         const rank = entries.findIndex((entry) => entry.points === points) + 1;
-        return createItem(rank, name, `${points}点`);
+        return createItem(rank, name, `${points}点`, myRank !== undefined);
       }),
     );
-    scoreNote.textContent = entries.length === 0 ? "まだ記録がありません" : "";
+    const outside = entries.at(SCORES_SIZE);
+    scoreNote.textContent = noteText(entries.length, outside, `${outside?.points}点`);
   } catch (error) {
     console.error(error);
     scoreNote.textContent = "総合順位を読み込めませんでした";
@@ -86,9 +115,7 @@ export function startRanking(game: Game) {
     list.replaceChildren();
     note.textContent = "読み込み中";
     try {
-      const response = await fetch(`${API}?puzzle=${puzzle}`);
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const entries = (await response.json()) as RankingEntry[];
+      const entries = await fetchEntries<RankingEntry>(`${API}?puzzle=${puzzle}`);
       // 待っているあいだに別の問題へ移っていたら、表示しない
       if (puzzle === game.current()) showEntries(entries);
     } catch (error) {

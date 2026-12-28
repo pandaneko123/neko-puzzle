@@ -1,5 +1,9 @@
 import { DurableObject } from "cloudflare:workers";
 import {
+  PLAYER_HEADER,
+  RANKING_SIZE,
+  SCORES_SIZE,
+  isPlayer,
   isPuzzle,
   parseRecord,
   type RankingEntry,
@@ -7,8 +11,9 @@ import {
   type ScoreEntry,
 } from "../src/lib/record";
 
-const RANKING_SIZE = 10;
-const SCORES_SIZE = 5;
+/** 本人の行だけに順位を残す。ほかの人の行からは、本人かどうかの印ごと除く */
+const markMine = <T extends { rank: number; mine: number }>({ rank, mine, ...entry }: T) =>
+  mine ? { ...entry, myRank: rank } : entry;
 
 /** 順位表。全問題の記録を1か所に保存する */
 export class Leaderboard extends DurableObject<Env> {
@@ -41,30 +46,51 @@ export class Leaderboard extends DurableObject<Env> {
     return this.ranking(puzzle);
   }
 
-  ranking(puzzle: string): RankingEntry[] {
+  /** 速い順。viewer（見ている本人）が圏外なら、最後に本人の行を足す */
+  ranking(puzzle: string, viewer = ""): RankingEntry[] {
     return this.ctx.storage.sql
-      .exec<RankingEntry>(
-        `SELECT name, seconds FROM records WHERE puzzle = ?
-         ORDER BY seconds, created_at, rowid LIMIT ?`,
+      .exec<{ name: string; seconds: number; rank: number; mine: number }>(
+        `SELECT name, seconds, rank, player = ? AS mine FROM (
+           SELECT player, name, seconds, ROW_NUMBER() OVER (
+             ORDER BY seconds, created_at, rowid
+           ) AS rank FROM records WHERE puzzle = ?
+         )
+         WHERE rank <= ? OR mine ORDER BY rank`,
+        viewer,
         puzzle,
         RANKING_SIZE,
       )
-      .toArray();
+      .toArray()
+      .map(markMine);
   }
 
-  /** 点数が多い順。1問解くと1点、勝った人数だけ足す。勝ち負けの決め方は ranking と同じ */
-  scores(): ScoreEntry[] {
+  /**
+   * 点数が多い順。1問解くと1点、勝った人数だけ足す。勝ち負けの決め方は ranking と同じ。
+   * 点数が同じ人は同じ順位（rank）にするので、表に出す人は並び順（place）で選ぶ
+   */
+  scores(viewer = ""): ScoreEntry[] {
     return this.ctx.storage.sql
-      .exec<ScoreEntry>(
-        `SELECT MAX(name) AS name, SUM(1 + beaten) AS points FROM (
-           SELECT player, name, COUNT(*) OVER (PARTITION BY puzzle) - ROW_NUMBER() OVER (
-             PARTITION BY puzzle ORDER BY seconds, created_at, rowid
-           ) AS beaten FROM records
+      .exec<{ name: string; points: number; rank: number; mine: number }>(
+        `WITH totals AS (
+           SELECT player, MAX(name) AS name, SUM(1 + beaten) AS points FROM (
+             SELECT player, name, COUNT(*) OVER (PARTITION BY puzzle) - ROW_NUMBER() OVER (
+               PARTITION BY puzzle ORDER BY seconds, created_at, rowid
+             ) AS beaten FROM records
+           )
+           GROUP BY player
+         ), places AS (
+           SELECT player, name, points,
+             RANK() OVER (ORDER BY points DESC) AS rank,
+             ROW_NUMBER() OVER (ORDER BY points DESC, player) AS place
+           FROM totals
          )
-         GROUP BY player ORDER BY points DESC, player LIMIT ?`,
+         SELECT name, points, rank, player = ? AS mine FROM places
+         WHERE place <= ? OR mine ORDER BY place`,
+        viewer,
         SCORES_SIZE,
       )
-      .toArray();
+      .toArray()
+      .map(markMine);
   }
 }
 
@@ -75,16 +101,20 @@ export default {
     const url = new URL(request.url);
     const leaderboard = env.LEADERBOARD.getByName("main");
 
+    // 順位を見るだけなら、番号はなくてよい
+    const viewer = request.headers.get(PLAYER_HEADER) ?? undefined;
+    if (viewer !== undefined && !isPlayer(viewer)) return fail(400, "Invalid player");
+
     if (url.pathname === "/api/scores") {
       if (request.method !== "GET") return fail(405, "Method Not Allowed");
-      return Response.json(await leaderboard.scores());
+      return Response.json(await leaderboard.scores(viewer));
     }
     if (url.pathname !== "/api/records") return fail(404, "Not Found");
 
     if (request.method === "GET") {
       const puzzle = url.searchParams.get("puzzle");
       if (!isPuzzle(puzzle)) return fail(400, "Unknown puzzle");
-      return Response.json(await leaderboard.ranking(puzzle));
+      return Response.json(await leaderboard.ranking(puzzle, viewer));
     }
 
     if (request.method === "POST") {
