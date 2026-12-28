@@ -5,6 +5,7 @@ describe("途中経過の読み込み", () => {
   it("保存した状態をそのまま読める", () => {
     const saved = {
       started: true,
+      paused: true,
       cells: "012".padEnd(64, "0"),
       seconds: 75,
       solved: false,
@@ -26,9 +27,23 @@ describe("途中経過の読み込み", () => {
     expect(parseProgress(JSON.stringify(old), 64)).toEqual({
       ...old,
       started: true,
+      paused: false,
       first: 60,
       sent: false,
     });
+  });
+
+  it("中断ボタンができる前の保存は、中断していないとみなす", () => {
+    const { paused: _paused, ...old } = { ...newProgress(64), started: true, seconds: 5 };
+    expect(parseProgress(JSON.stringify(old), 64)).toEqual({ ...old, paused: false });
+  });
+
+  it.each([
+    ["始めていない", {}],
+    ["解き終えている", { started: true, solved: true }],
+  ])("%s問題は、中断中にならない", (_, change) => {
+    const saved = { ...newProgress(64), ...change, paused: true };
+    expect(parseProgress(JSON.stringify(saved), 64).paused).toBe(false);
   });
 
   it("スタートを押した直後に閉じても、始めたことが残る", () => {

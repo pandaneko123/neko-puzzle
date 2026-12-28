@@ -79,7 +79,7 @@ const groups = [...new Set(options.map(({ stars }) => stars))].map((stars) => ({
       </div>
       <div id="cover" class="cover" hidden>
         <button id="start" type="button">スタート</button>
-        <p>押すと盤面が見えて、時間が動きます</p>
+        <p id="cover-note">押すと盤面が見えて、時間が動きます</p>
       </div>
     </div>
 
@@ -88,6 +88,7 @@ const groups = [...new Set(options.map(({ stars }) => stars))].map((stars) => ({
     <div class="actions">
       <button id="undo" type="button">1手戻す</button>
       <button id="reset" type="button">はじめから</button>
+      <button id="pause" type="button">中断</button>
     </div>
 
     <section class="ranking" aria-labelledby="ranking-title">
@@ -128,6 +129,9 @@ const groups = [...new Set(options.map(({ stars }) => stars))].map((stars) => ({
       <li>斜めも含めて、隣り合えない</li>
     </ul>
     <p>「スタート」を押すと盤面が見えて、時間が動き始めます。</p>
+    <p>
+      解けないときは「中断」を押すと、時間が止まって次の問題へ進みます。あとで同じ問題を開くと、続きから解けます。
+    </p>
     <p>マスを押すたびに「✕ → 猫 → 空」と切り替わります。✕は、猫が入れないマスの目印です。</p>
     <p>
       盤面は4×4から10×10まであり、部屋と猫の数は一辺のマスの数と同じです。初めてなら、入門からどうぞ。★の数は難しさの目安で、解くのにかかる手間から付けています。
@@ -225,7 +229,7 @@ const groups = [...new Set(options.map(({ stars }) => stars))].map((stars) => ({
   }
   .actions {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(3, 1fr);
     gap: 0.5rem;
   }
 

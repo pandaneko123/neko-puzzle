@@ -3,6 +3,8 @@
 export type Progress = {
   /** スタートを押して、盤面を見たか */
   started: boolean;
+  /** 中断して、盤面を隠しているか */
+  paused: boolean;
   /** 各マスの状態を並べた文字列。0：空、1：✕、2：猫 */
   cells: string;
   seconds: number;
@@ -19,6 +21,7 @@ export const emptyCells = (cellCount: number) => "0".repeat(cellCount);
 
 export const newProgress = (cellCount: number): Progress => ({
   started: false,
+  paused: false,
   cells: emptyCells(cellCount),
   seconds: 0,
   solved: false,
@@ -47,7 +50,8 @@ export function parseProgress(text: string | null, cellCount: number): Progress 
       // スタートボタンができる前の保存には started がない。手を付けていれば始めたとみなす
       const started =
         data.started === true || seconds > 0 || solved || cells !== emptyCells(cellCount);
-      return { started, cells, seconds, solved, best, first, sent: data.sent === true };
+      const paused = data.paused === true && started && !solved;
+      return { started, paused, cells, seconds, solved, best, first, sent: data.sent === true };
     }
   } catch {
     // 保存がないか、読めない形になっている

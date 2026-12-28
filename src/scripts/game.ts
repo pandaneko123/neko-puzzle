@@ -25,6 +25,7 @@ const prevButton = element<HTMLButtonElement>("prev");
 const nextButton = element<HTMLButtonElement>("next");
 const undoButton = element<HTMLButtonElement>("undo");
 const resetButton = element<HTMLButtonElement>("reset");
+const pauseButton = element<HTMLButtonElement>("pause");
 const numberSelect = element<HTMLSelectElement>("number");
 // ページにはいちばん大きい盤面の分のマスがある。小さい盤面では、余りを隠す
 const allButtons = [...board.querySelectorAll<HTMLButtonElement>(".cell")];
@@ -57,32 +58,40 @@ const ranking = startRanking({
 /** 難しさの星。ページを作るときに数えて、選択欄に入れてある */
 const starsOf = (puzzle: number) => Number(numberSelect.options[puzzle].dataset.stars);
 
-/** 選択欄に大きさと星を出し、一度でも解いた問題には✓を付ける */
-function labelOption(puzzle: number, { best }: Progress) {
+/** 盤面を見せてよいか。スタートの前と中断中は隠す */
+const isVisible = () => progress.started && !progress.paused;
+
+/** 選択欄に大きさと星を出し、一度でも解いた問題には✓、中断した問題には「中断」を付ける */
+function labelOption(puzzle: number, { best, paused }: Progress) {
   const side = sizeOf(puzzles[puzzle]);
-  numberSelect.options[puzzle].text = `${puzzle + 1}問目${best === null ? "" : "✓"} ${side}×${side} ${starLabel(starsOf(puzzle))}`;
+  numberSelect.options[puzzle].text = `${puzzle + 1}問目${best === null ? "" : "✓"} ${side}×${side} ${starLabel(starsOf(puzzle))}${paused ? " 中断" : ""}`;
 }
 
-/** 部屋の色と壁を描く。始めるまでは、問題がわからないよう何も描かない */
+/** 部屋の色と壁を描く。隠しているあいだは、問題がわからないよう何も描かない */
 function drawRooms() {
-  const { started } = progress;
-  cover.hidden = started;
-  board.inert = !started;
+  const visible = isVisible();
+  cover.hidden = visible;
+  board.inert = !visible;
+  startButton.textContent = progress.paused ? "つづきから" : "スタート";
+  element("cover-note").textContent = progress.paused
+    ? "中断中です。時間は止まっています"
+    : "押すと盤面が見えて、時間が動きます";
   cellButtons.forEach((button, cell) => {
     const room = Number(rooms[cell]);
     const wallTop = rowOf(cell, size) > 0 && rooms[cell - size] !== rooms[cell];
     const wallLeft = colOf(cell, size) > 0 && rooms[cell - 1] !== rooms[cell];
-    button.style.setProperty("--floor", started ? FLOORS[room] : null);
-    button.style.setProperty("--fur", started ? FURS[room] : null);
-    button.toggleAttribute("data-wall-top", started && wallTop);
-    button.toggleAttribute("data-wall-left", started && wallLeft);
+    button.style.setProperty("--floor", visible ? FLOORS[room] : null);
+    button.style.setProperty("--fur", visible ? FURS[room] : null);
+    button.toggleAttribute("data-wall-top", visible && wallTop);
+    button.toggleAttribute("data-wall-left", visible && wallLeft);
   });
 }
 
 function render() {
   drawRooms();
   const cats = [...progress.cells].flatMap((mark, cell) => (mark === "2" ? [cell] : []));
-  const clashing = findClashes(rooms, cats);
+  const visible = isVisible();
+  const clashing = findClashes(rooms, visible ? cats : []);
 
   cellButtons.forEach((button, cell) => {
     const mark = Number(progress.cells[cell]);
@@ -92,7 +101,7 @@ function render() {
     button.toggleAttribute("data-clash", clash);
     button.setAttribute(
       "aria-label",
-      progress.started
+      visible
         ? `${place}、部屋${Number(rooms[cell]) + 1}、${MARK_NAMES[mark]}${clash ? "、けんか中" : ""}`
         : place,
     );
@@ -107,7 +116,8 @@ function render() {
   nextButton.disabled = index === puzzles.length - 1;
   nextButton.classList.toggle("ready", progress.solved);
   undoButton.disabled = history.length === 0 || progress.solved;
-  resetButton.disabled = progress.cells === emptyCells(rooms.length);
+  pauseButton.disabled = !visible || progress.solved;
+  resetButton.disabled = progress.paused || progress.cells === emptyCells(rooms.length);
 
   const best = progress.best === null ? "" : `最速 ${formatTime(progress.best)}`;
   const text = progress.solved
@@ -151,7 +161,7 @@ function open(nextIndex: number) {
 }
 
 function press(cell: number) {
-  if (!progress.started || progress.solved) return;
+  if (!isVisible() || progress.solved) return;
   history.push(progress.cells);
   const marks = [...progress.cells];
   marks[cell] = String((Number(marks[cell]) + 1) % MARK_NAMES.length);
@@ -195,6 +205,7 @@ board.addEventListener("keydown", (event) => {
 
 startButton.addEventListener("click", () => {
   progress.started = true;
+  progress.paused = false;
   save();
   render();
   focusCell(0);
@@ -231,9 +242,19 @@ prevButton.addEventListener("click", () => moveTo(index - 1));
 nextButton.addEventListener("click", () => moveTo(index + 1));
 numberSelect.addEventListener("change", () => moveTo(Number(numberSelect.value)));
 
-// スタートを押したときから数え始め、ほかのタブを見ているあいだは止める
+pauseButton.addEventListener("click", () => {
+  progress.paused = true;
+  history = [];
+  save();
+  render();
+  // 最後の問題には次がないので、そのまま残る
+  if (index < puzzles.length - 1) moveTo(index + 1);
+  if (!isVisible()) startButton.focus();
+});
+
+// スタートを押したときから数え始め、中断中と、ほかのタブを見ているあいだは止める
 setInterval(() => {
-  if (!progress.started || progress.solved || document.hidden) return;
+  if (!isVisible() || progress.solved || document.hidden) return;
   progress.seconds++;
   element("time").textContent = formatTime(progress.seconds);
   save();
