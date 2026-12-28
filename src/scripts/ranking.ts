@@ -39,17 +39,21 @@ function showPlayer() {
   form.hidden = name !== null;
 }
 
-function createItem(name: string, value: string) {
+function createItem(rank: number, name: string, value: string) {
   const item = document.createElement("li");
-  const label = document.createElement("span");
-  label.textContent = value;
-  item.append(label, name);
+  const texts = { rank: `${rank}位`, name, value };
+  for (const [className, text] of Object.entries(texts)) {
+    const span = document.createElement("span");
+    span.className = className;
+    span.textContent = text;
+    item.append(span);
+  }
   return item;
 }
 
 function showEntries(entries: RankingEntry[]) {
   list.replaceChildren(
-    ...entries.map(({ name, seconds }) => createItem(name, formatTime(seconds))),
+    ...entries.map(({ name, seconds }, i) => createItem(i + 1, name, formatTime(seconds))),
   );
   note.textContent = entries.length === 0 ? "まだ記録がありません" : "";
 }
@@ -62,10 +66,9 @@ async function showCrowns() {
     const entries = (await response.json()) as CrownEntry[];
     crownList.replaceChildren(
       ...entries.map(({ name, crowns }) => {
-        const item = createItem(name, `👑 ${crowns}個`);
         // 王冠の数が同じ人は、同じ順位にする
-        item.value = entries.findIndex((entry) => entry.crowns === crowns) + 1;
-        return item;
+        const rank = entries.findIndex((entry) => entry.crowns === crowns) + 1;
+        return createItem(rank, name, `👑 ${crowns}個`);
       }),
     );
     crownNote.textContent = entries.length === 0 ? "まだ記録がありません" : "";

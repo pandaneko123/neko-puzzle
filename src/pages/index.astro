@@ -243,22 +243,30 @@ const groups = [...new Set(options.map(({ stars }) => stars))].map((stars) => ({
   .note {
     font-size: 0.875rem;
   }
-  /* 使えない古いブラウザでは「1.」と表示される */
-  @counter-style rank {
-    system: extends decimal;
-    suffix: "位 ";
-  }
   .ranking ol {
     margin: 0.5rem 0;
-    padding-left: 3em;
-    list-style-type: rank;
+    padding: 0;
+    list-style: none;
     font-variant-numeric: tabular-nums;
   }
   .ranking ol :global(li) {
+    display: flex;
+    gap: 0.5em;
     padding: 0.25rem 0;
   }
-  .ranking ol :global(span) {
-    float: right;
+  /* 10位まで、名前の始まりをそろえる */
+  .ranking ol :global(.rank) {
+    flex: none;
+    width: 2.75em;
+    text-align: right;
+  }
+  .ranking ol :global(.name) {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .ranking ol :global(.value) {
+    flex: none;
     font-weight: 700;
   }
   #player:not([hidden]),
