@@ -106,13 +106,19 @@ const PUBLISHED = `
   6d200fc2 9bdf719c 4d254041 4932ddd1 81de8394 e44e5cb2
   23c2b8eb aa6fd611 f93d8d8d 04cec57e 5f2d06e5 428a2629
   aa390032 afe670ce e965bc1d 77d75516 f7f7cbf1 9108e0d6
-  2e5a9885 139bbb92 cd8955af 41fda7f6 aa2b2618
+  2e5a9885 139bbb92 cd8955af 41fda7f6 aa2b2618 6cf3e1fe
+  18f31836 16ed71ab 4edd40d7 fb9b9acd f57484fa 9aafe56a
+  76001cfe 04ef97de d7d738d8 b381f73a fb349c3d 06ab9005
+  55b3e842 77fa779a c7678df1 ee492140 d6fc65c6 88c27e10
+  7a63db33 1c36469e d5172a69 5f46a1aa c21e3a6d
 `.trim().split(/\s+/);
 
 describe("収録した問題", () => {
-  it("41問あり、重複しない", () => {
-    expect(puzzles).toHaveLength(41);
-    expect(new Set(puzzles).size).toBe(41);
+  it("入門が5問、星1〜6が10問ずつあり、重複しない", () => {
+    const counts = Array(7).fill(0);
+    for (const rooms of puzzles) counts[countStars(measureEffort(rooms))]++;
+    expect(counts).toEqual([5, 10, 10, 10, 10, 10, 10]);
+    expect(new Set(puzzles).size).toBe(65);
   });
 
   it("公開した問題が残っていて、1文字も変わっていない", () => {

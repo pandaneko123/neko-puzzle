@@ -16,8 +16,21 @@ const SEED = 20261227;
 // その大きさと星の問題を、全部で count 問にする。tries は、作り比べていちばん難しいものを選ぶ回数
 const PLAN: { size: number; stars: number; count: number; tries?: number }[] = [
   { size: 4, stars: 0, count: 2 },
-  { size: 5, stars: 0, count: 2 },
-  { size: 10, stars: 6, count: 2, tries: 30 },
+  { size: 5, stars: 0, count: 3 },
+  { size: 7, stars: 2, count: 2 },
+  { size: 9, stars: 2, count: 3 },
+  { size: 10, stars: 2, count: 2 },
+  { size: 7, stars: 3, count: 2 },
+  { size: 9, stars: 3, count: 2 },
+  { size: 10, stars: 3, count: 2 },
+  { size: 7, stars: 4, count: 2 },
+  { size: 9, stars: 4, count: 2 },
+  { size: 10, stars: 4, count: 2 },
+  { size: 8, stars: 5, count: 3 },
+  { size: 9, stars: 5, count: 3 },
+  { size: 10, stars: 5, count: 4 },
+  { size: 9, stars: 6, count: 5, tries: 10 },
+  { size: 10, stars: 6, count: 5, tries: 10 },
 ];
 
 let size = 0;
