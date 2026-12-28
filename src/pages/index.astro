@@ -13,6 +13,8 @@ const groups = [...new Set(options.map(({ stars }) => stars))].map((stars) => ({
   label: starLabel(stars),
   options: options.filter((option) => option.stars === stars),
 }));
+// 階ごとの壁紙。入門、星1〜6の順
+const PAPERS = ["#fdeecb", "#e4f0dc", "#dcebf6", "#fbe0d8", "#ece2f6", "#fce6ec", "#f1e4d2"];
 ---
 
 <BaseLayout
@@ -32,177 +34,315 @@ const groups = [...new Set(options.map(({ stars }) => stars))].map((stars) => ({
       <circle cx="26.700" cy="20.500" r=".8" fill="#fff"></circle>
       <path d="M17.800 25.500h4.400L20 28.500Z" fill="#d9626b"></path>
     </symbol>
+    <symbol id="cat-asleep" viewBox="0 0 40 40">
+      <g stroke="#3b2a22" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M6 5 16 11h8L34 5v17a14 13 0 0 1-28 0Z" fill="var(--fur)"></path>
+        <path d="M17 11.500v4M20 11.500v5M23 11.500v4M2 21l7 1.500M2 27l7-1M38 21l-7 1.500M38 27l-7-1" fill="none"></path>
+        <path d="M20 28.500q-2.500 3-5 .8M20 28.500q2.500 3 5 .8M11 21q3 3 6 0M23 21q3 3 6 0" fill="none"></path>
+      </g>
+      <path d="M17.800 25.500h4.400L20 28.500Z" fill="#d9626b"></path>
+    </symbol>
+    <pattern id="tile" width="26" height="22" patternUnits="userSpaceOnUse">
+      <rect width="26" height="22" fill="#c8503c"></rect>
+      <path d="M0 0a13 13 0 0 0 26 0M-13 11a13 13 0 0 0 26 0M13 11a13 13 0 0 0 26 0" fill="none" stroke="#a83d2d" stroke-width="2"></path>
+    </pattern>
   </svg>
 
-  <header class="roof">
-    <h1>ねこの場所取り</h1>
-  </header>
+  <div id="world" class="world">
+    <header class="roof">
+      <svg viewBox="0 0 390 168" preserveAspectRatio="xMidYMax slice" aria-hidden="true" style="--fur:#f4a340">
+        <circle class="moon" cx="52" cy="50" r="17" fill="#ffe9a8"></circle>
+        <path class="hills" d="M0 168V140q50-26 110-8h180q50-20 100 4v32Z" fill="#17484e"></path>
+        <path d="M286 66h30v50h-30Z" fill="#7b4a2d"></path>
+        <path d="M281 60h40v11h-40Z" fill="#94603d"></path>
+        <path d="M92 82h206l84 86H8Z" fill="url(#tile)"></path>
+        <path d="M84 76h222v11H84ZM8 160h374v8H8Z" fill="#8f3324"></path>
+        <g stroke="#3b2a22" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M172 78q24 4 22 26t10 18" fill="none" stroke-width="10"></path>
+          <path d="M172 78q24 4 22 26t10 18" fill="none" stroke="#f4a340" stroke-width="6"></path>
+          <path d="M112 78q-4-24 16-30h28q26 6 24 30Z" fill="#f4a340"></path>
+          <path d="M140 49v8M149 49v9M158 50v8" fill="none"></path>
+        </g>
+        <use class="awake" href="#cat" x="97.500" y="35" width="51" height="51"></use>
+        <use class="asleep" href="#cat-asleep" x="97.500" y="35" width="51" height="51"></use>
+      </svg>
+      <h1>ねこの場所取り</h1>
+    </header>
 
-  <section id="menu" class="house" aria-label="メニュー">
-    <section aria-labelledby="puzzles-title">
-      <h2 id="puzzles-title">問題を選ぶ</h2>
-      <p class="note">★の数は難しさの目安です。初めてなら、入門からどうぞ</p>
-      {
-        groups.map(({ label, options }) => (
-          <>
-            <h3>{label}</h3>
-            <div class="puzzles">
-              {options.map(({ value, size }) => (
-                <button class="puzzle" type="button">
-                  <span class="puzzle-number">{value + 1}</span>
-                  <span class="puzzle-note">{`${size}×${size}`}</span>
-                </button>
-              ))}
+    <section id="menu" class="house" aria-label="メニュー">
+      <section aria-labelledby="puzzles-title">
+        <h2 id="puzzles-title" class="visually-hidden">問題を選ぶ</h2>
+        {
+          groups.map(({ label, options }, i) => (
+            <div class="floor" style={`--paper:${PAPERS[i % PAPERS.length]}`}>
+              <h3>{label}</h3>
+              <div class="puzzles">
+                {options.map(({ value, size }) => (
+                  <button class="puzzle" type="button">
+                    <span class="puzzle-number">{value + 1}</span>
+                    <span class="puzzle-note">{`${size}×${size}`}</span>
+                  </button>
+                ))}
+              </div>
             </div>
-          </>
-        ))
-      }
-    </section>
-
-    <section class="ranking" aria-labelledby="scores-title">
-      <h2 id="scores-title">総合順位</h2>
-      <p class="note">1問解くと1点、1人に勝つごとに＋1点</p>
-      <ol id="scores"></ol>
-      <p id="scores-note" role="status">読み込み中</p>
-    </section>
-
-    <section class="rules">
-      <h2>遊び方</h2>
-      <p>猫たちは、近くにほかの猫がいると落ち着きません。みんなの居場所を見つけてください。</p>
-      <ul>
-        <li>1つの部屋（同じ色）に1匹</li>
-        <li>縦の列にも、横の行にも1匹ずつ</li>
-        <li>斜めも含めて、隣り合えない</li>
-      </ul>
-      <p>「スタート」を押すと盤面が見えて、時間が動き始めます。</p>
-      <p>マスを押すたびに「✕ → 猫 → 空」と切り替わります。✕は、猫が入れないマスの目印です。</p>
-      <p>
-        盤面は4×4から10×10まであり、部屋と猫の数は一辺のマスの数と同じです。★の数は難しさの目安で、解くのにかかる手間から付けています。
-      </p>
-      <p>どの問題も答えは1つで、当てずっぽうなしで解けます。途中経過は、このブラウザの中に残ります。</p>
-      <noscript><p>遊ぶには、JavaScriptを有効にしてください。</p></noscript>
-    </section>
-  </section>
-
-  <section id="game" class="house" aria-label="パズル" hidden>
-    <div class="bar">
-      <select id="number" aria-label="問題を選ぶ">
-        {
-          groups.map(({ label, options }) => (
-            <optgroup label={label}>
-              {options.map(({ value, size, stars }) => (
-                <option value={value} data-stars={stars}>
-                  {`${value + 1}問目 ${size}×${size} ${label}`}
-                </option>
-              ))}
-            </optgroup>
           ))
         }
-      </select>
-    </div>
-    <div class="bar">
-      <button id="prev" type="button" aria-label="前の問題">‹</button>
-      <button id="to-menu" type="button">メニューへ</button>
-      <button id="next" type="button" aria-label="次の問題">›</button>
-    </div>
-    <div class="bar status">
-      <span>難しさ <span id="stars" role="img"></span></span>
-      <span id="count"></span>
-      <span id="time" aria-label="経過時間">0:00</span>
-    </div>
+      </section>
 
-    <div class="stage">
-      <div id="board" class="board" role="group" aria-label="盤面">
-        {
-          Array.from({ length: MAX_SIZE * MAX_SIZE }, (_, i) => (
-            <button class="cell" type="button" tabindex={i === 0 ? 0 : -1}>
-              <svg class="cat" aria-hidden="true">
-                <use href="#cat" />
-              </svg>
-              <svg class="cross" viewBox="0 0 10 10" aria-hidden="true">
-                <path d="m2 2 6 6M8 2 2 8" />
-              </svg>
-            </button>
-          ))
-        }
-      </div>
-      <div id="cover" class="cover" hidden>
-        <button id="start" type="button">スタート</button>
-        <p id="cover-note">押すと盤面が見えて、時間が動きます</p>
-      </div>
-    </div>
+      <section class="ranking" aria-labelledby="scores-title">
+        <h2 id="scores-title">総合順位</h2>
+        <p class="note">1問解くと1点、1人に勝つごとに＋1点</p>
+        <ol id="scores"></ol>
+        <p id="scores-note" role="status">読み込み中</p>
+      </section>
 
-    <p id="message" class="message" role="status"></p>
-
-    <div class="actions">
-      <button id="undo" type="button">1手戻す</button>
-      <button id="reset" type="button">はじめから</button>
-    </div>
-
-    <section class="ranking" aria-labelledby="ranking-title">
-      <h2 id="ranking-title">1問目の順位</h2>
-      <p class="note">初めて解いたときの時間です</p>
-      <ol id="ranking"></ol>
-      <p id="ranking-note" role="status">読み込み中</p>
-      <p id="player" hidden>
-        <span><b id="player-name"></b> で参加中</span>
-        <button id="rename" type="button">名前を変える</button>
-      </p>
-      <form id="name-form" hidden>
-        <label for="name">ニックネームを入れると、順位表に載ります</label>
-        <div>
-          <input id="name" autocomplete="off" maxlength={NAME_MAX * 2} required />
-          <button type="submit">載せる</button>
-        </div>
-        <p id="name-note" class="note">
-          {NAME_MAX}文字まで。誰でも見られるので、本名は入れないでください。もう解いた問題の時間も載ります。
+      <section class="rules">
+        <h2>遊び方</h2>
+        <p>猫たちは、近くにほかの猫がいると落ち着きません。みんなの居場所を見つけてください。</p>
+        <ul>
+          <li>1つの部屋（同じ色）に1匹</li>
+          <li>縦の列にも、横の行にも1匹ずつ</li>
+          <li>斜めも含めて、隣り合えない</li>
+        </ul>
+        <p>「スタート」を押すと盤面が見えて、時間が動き始めます。</p>
+        <p>マスを押すたびに「✕ → 猫 → 空」と切り替わります。✕は、猫が入れないマスの目印です。</p>
+        <p>
+          盤面は4×4から10×10まであり、部屋と猫の数は一辺のマスの数と同じです。★の数は難しさの目安で、解くのにかかる手間から付けています。
         </p>
-      </form>
+        <p>どの問題も答えは1つで、当てずっぽうなしで解けます。途中経過は、このブラウザの中に残ります。</p>
+        <noscript><p>遊ぶには、JavaScriptを有効にしてください。</p></noscript>
+      </section>
     </section>
-  </section>
+
+    <section id="game" class="house" aria-label="パズル" hidden>
+      <div class="bar">
+        <button id="to-menu" type="button">メニューへ</button>
+        <button id="prev" type="button" aria-label="前の問題">‹</button>
+        <div class="number">
+          <span aria-hidden="true"><span id="number-label"></span> ▾</span>
+          <select id="number" aria-label="問題を選ぶ">
+            {
+              groups.map(({ label, options }) => (
+                <optgroup label={label}>
+                  {options.map(({ value, size, stars }) => (
+                    <option value={value} data-stars={stars}>
+                      {`${value + 1}問目 ${size}×${size} ${label}`}
+                    </option>
+                  ))}
+                </optgroup>
+              ))
+            }
+          </select>
+        </div>
+        <button id="next" type="button" aria-label="次の問題">›</button>
+      </div>
+      <div class="status">
+        <span id="stars" role="img"></span>
+        <span id="count"></span>
+        <span id="time" aria-label="経過時間">0:00</span>
+      </div>
+
+      <div class="stage">
+        <div id="board" class="board" role="group" aria-label="盤面">
+          {
+            Array.from({ length: MAX_SIZE * MAX_SIZE }, (_, i) => (
+              <button class="cell" type="button" tabindex={i === 0 ? 0 : -1}>
+                <svg class="cat" aria-hidden="true">
+                  <use href="#cat" />
+                </svg>
+                <svg class="cross" viewBox="0 0 10 10" aria-hidden="true">
+                  <path d="m2 2 6 6M8 2 2 8" />
+                </svg>
+              </button>
+            ))
+          }
+        </div>
+        <div id="cover" class="cover" hidden>
+          <button id="start" type="button">スタート</button>
+          <p id="cover-note">押すと盤面が見えて、時間が動きます</p>
+        </div>
+      </div>
+
+      <p id="message" class="message" role="status"></p>
+
+      <div class="actions">
+        <button id="undo" type="button">1手戻す</button>
+        <button id="reset" type="button">はじめから</button>
+      </div>
+
+      <section class="ranking" aria-labelledby="ranking-title">
+        <h2 id="ranking-title">1問目の順位</h2>
+        <p class="note">初めて解いたときの時間です</p>
+        <ol id="ranking"></ol>
+        <p id="ranking-note" role="status">読み込み中</p>
+        <p id="player" hidden>
+          <span><b id="player-name"></b> で参加中</span>
+          <button id="rename" type="button">名前を変える</button>
+        </p>
+        <form id="name-form" hidden>
+          <label for="name">ニックネームを入れると、順位表に載ります</label>
+          <div>
+            <input id="name" autocomplete="off" maxlength={NAME_MAX * 2} required />
+            <button type="submit">載せる</button>
+          </div>
+          <p id="name-note" class="note">
+            {NAME_MAX}文字まで。誰でも見られるので、本名は入れないでください。もう解いた問題の時間も載ります。
+          </p>
+        </form>
+      </section>
+    </section>
+
+    <div class="ground" aria-hidden="true">
+      <svg style="--fur:#fff"><use href="#cat"></use></svg>
+    </div>
+  </div>
 </BaseLayout>
 
 <style>
+  /* 画面の端まで使う */
+  .world {
+    --wood: #7b4a2d;
+    margin: -1rem;
+  }
   .roof {
-    display: grid;
-    place-items: end center;
-    height: clamp(5rem, 22vw, 7rem);
-    margin-inline: -0.5rem;
-    padding-bottom: 0.6rem;
-    background: #c8503c;
-    clip-path: polygon(22% 0, 78% 0, 100% 100%, 0 100%);
+    position: relative;
+  }
+  .roof svg {
+    display: block;
+    width: 100%;
+    aspect-ratio: 390 / 168;
+  }
+  /* 問題の画面では、盤面が上に来るよう、空を切り詰める */
+  .world[data-game] .roof svg {
+    aspect-ratio: 390 / 132;
+  }
+  .world[data-game] .moon {
+    translate: 0 22px;
+  }
+  .asleep,
+  .world[data-game][data-solved] .awake {
+    display: none;
+  }
+  .world[data-game][data-solved] .asleep {
+    display: inline;
   }
   h1 {
+    position: absolute;
+    inset: auto 0 0.875rem;
     margin: 0;
-    font-size: clamp(1.6rem, 7.5vw, 2.3rem);
+    font-size: clamp(1.6rem, 7.7vw, 2.3rem);
     line-height: 1.1;
+    text-align: center;
   }
   .house {
-    padding: 0.75rem;
+    margin-inline: 0.625rem;
+    border: solid var(--wood);
+    border-width: 0 6px;
     background: var(--plaster);
     color: var(--wall);
-    border-radius: 0 0 0.75rem 0.75rem;
   }
+  #game {
+    padding: 0.75rem 0.375rem 1rem;
+  }
+  .floor,
+  #menu .ranking,
+  .rules {
+    padding: 0.5rem 0.625rem 1rem;
+    background: var(--paper);
+  }
+  .floor,
+  #menu .ranking {
+    border-bottom: 9px solid var(--wood);
+  }
+  .rules {
+    padding-bottom: 2.75rem;
+  }
+  #game .ranking {
+    padding-inline: 0.375rem;
+  }
+  .ground {
+    position: relative;
+    z-index: 0;
+    height: 2.5rem;
+    background: #4f8a4b;
+    border-top: 6px solid #6ba65f;
+  }
+  .ground svg {
+    position: absolute;
+    top: -2.125rem;
+    right: 2.125rem;
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+  .world[data-game] .ground svg {
+    display: none;
+  }
+  /* 広い画面では、芝生を左右と下の端まで伸ばす。丘は途中で切れるので消す */
+  @media (min-width: 30.01rem) {
+    .ground::before,
+    .ground::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      box-shadow: 0 0 0 100vmax #4f8a4b;
+      clip-path: inset(0 -100vmax -100vmax);
+    }
+    .ground::before {
+      inset: -6px 0 auto;
+      height: 6px;
+      box-shadow: 0 0 0 100vmax #6ba65f;
+      clip-path: inset(0 -100vmax);
+    }
+    .hills {
+      display: none;
+    }
+  }
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
   .bar {
-    display: flex;
-    align-items: center;
-    gap: 0.25rem;
-    margin-bottom: 0.5rem;
+    display: grid;
+    grid-template-columns: auto 2.75rem 1fr 2.75rem;
+    gap: 0.375rem;
     font-variant-numeric: tabular-nums;
   }
-  .bar select {
-    flex: 1;
-    min-width: 0;
-    padding-inline: 0.125rem;
+  #to-menu {
+    padding-inline: 0.75rem;
+  }
+  #prev,
+  #next {
+    padding: 0;
+    font-size: 1.6rem;
+    line-height: 1;
+  }
+  /* 閉じているときは番号だけを見せ、透明にした選択欄を上に重ねる */
+  .number {
+    position: relative;
+    display: grid;
+    place-content: center;
+  }
+  .number select {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    font: inherit;
+    opacity: 0;
+    cursor: pointer;
   }
   .status {
-    gap: 0.5rem;
-  }
-  .bar button {
-    flex: 1;
-  }
-  #stars {
-    letter-spacing: 0.05em;
+    display: flex;
+    gap: 0.75rem;
+    margin-block: 0.625rem 0.5rem;
+    padding-inline: 0.25rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
   }
   #count {
     margin-left: auto;
@@ -211,21 +351,33 @@ const groups = [...new Set(options.map(({ stars }) => stars))].map((stars) => ({
     min-width: 2.75em;
     text-align: right;
   }
-  .bar select,
+  .number,
   .bar button,
   .actions button,
   .puzzle,
+  #start,
   .ranking button,
   .ranking input {
     min-width: 2.75rem;
     min-height: 2.75rem;
     border: 2px solid var(--wall);
-    border-radius: 0.6rem;
+    border-radius: 9px 9px 3px 3px;
     background: #fff;
+    box-shadow: 0 4px 0 var(--wood);
     color: inherit;
     font: inherit;
     font-weight: 700;
     cursor: pointer;
+  }
+  .ranking input {
+    border-radius: 3px;
+    box-shadow: none;
+  }
+  button:focus-visible,
+  input:focus-visible,
+  .number:has(:focus-visible) {
+    outline: 3px solid #0b57d0;
+    outline-offset: 2px;
   }
   /* 続けて押しても、ダブルタップの拡大と受け取られないようにする */
   .board,
@@ -249,9 +401,13 @@ const groups = [...new Set(options.map(({ stars }) => stars))].map((stars) => ({
     margin: 0.75rem 0 0;
     font-size: 1.2rem;
   }
+  #menu h2 {
+    margin-top: 0.25rem;
+  }
   h3 {
-    margin: 0.75rem 0 0.25rem;
+    margin: 0 0 0.375rem;
     font-size: 1rem;
+    line-height: 1.4;
   }
   #menu .note {
     margin: 0.25rem 0;
@@ -288,11 +444,6 @@ const groups = [...new Set(options.map(({ stars }) => stars))].map((stars) => ({
     color: #fff;
   }
 
-  .ranking,
-  .rules {
-    margin-top: 1rem;
-    border-top: 2px solid rgb(59 42 34 / 0.2);
-  }
   .ranking p {
     margin: 0.25rem 0;
   }
@@ -355,8 +506,14 @@ const groups = [...new Set(options.map(({ stars }) => stars))].map((stars) => ({
     gap: 0.75rem;
     border: 4px solid var(--wall);
     border-radius: 0.4rem;
-    background: var(--plaster);
+    /* カーテンレール、合わせ目、ひだ */
+    background:
+      linear-gradient(var(--wood) 0 12px, transparent 0),
+      linear-gradient(90deg, transparent calc(50% - 2px), #12393e 0 calc(50% + 2px), transparent 0),
+      repeating-linear-gradient(90deg, #2f7780 0 15px, #286870 15px 30px);
+    color: var(--plaster);
     text-align: center;
+    font-weight: 700;
   }
   .cover p {
     margin: 0;
@@ -364,14 +521,9 @@ const groups = [...new Set(options.map(({ stars }) => stars))].map((stars) => ({
   #start {
     min-height: 3.5rem;
     padding-inline: 2rem;
-    border: 2px solid var(--wall);
-    border-radius: 0.6rem;
     background: var(--accent);
-    color: inherit;
-    font: inherit;
+    color: var(--wall);
     font-size: 1.4rem;
-    font-weight: 700;
-    cursor: pointer;
   }
 
   .board {
@@ -379,6 +531,8 @@ const groups = [...new Set(options.map(({ stars }) => stars))].map((stars) => ({
     grid-template-columns: repeat(var(--size, 10), minmax(0, 1fr));
     border: 4px solid var(--wall);
     border-radius: 0.4rem;
+    /* マスの幅が半端なとき、すき間が白い線に見えないようにする */
+    background: #b9a692;
     overflow: hidden;
   }
   .cell {

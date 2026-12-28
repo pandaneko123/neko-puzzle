@@ -18,6 +18,7 @@ const MARK_NAMES = ["空", "✕", "猫"];
 const CURRENT_KEY = "neko:current";
 
 const element = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const world = element("world");
 const menu = element("menu");
 const game = element("game");
 const puzzleButtons = [...menu.querySelectorAll<HTMLButtonElement>(".puzzle")];
@@ -121,10 +122,12 @@ function render() {
   });
 
   numberSelect.value = String(index);
+  element("number-label").textContent = `${index + 1}問目`;
   labelPuzzle(index, progress);
   element("count").textContent = `${cats.length}/${size}匹`;
   element("time").textContent = formatTime(progress.seconds);
   board.classList.toggle("solved", progress.solved);
+  world.toggleAttribute("data-solved", progress.solved);
   prevButton.disabled = index === 0;
   nextButton.disabled = index === puzzles.length - 1;
   nextButton.classList.toggle("ready", progress.solved);
@@ -173,10 +176,10 @@ function open(nextIndex: number) {
 
   const stars = starsOf(index);
   element("stars").textContent =
-    stars === 0 ? starLabel(stars) : "★".repeat(stars) + "☆".repeat(MAX_STARS - stars);
+    `${size}×${size} ${starLabel(stars)}`;
   element("stars").setAttribute(
     "aria-label",
-    stars === 0 ? starLabel(stars) : `${MAX_STARS}段階で${stars}`,
+    `${size}×${size}、難しさは${stars === 0 ? starLabel(stars) : `${MAX_STARS}段階で${stars}`}`,
   );
 
   render();
@@ -267,6 +270,7 @@ numberSelect.addEventListener("change", () => moveTo(Number(numberSelect.value))
 function showMenu() {
   pause();
   game.hidden = true;
+  world.removeAttribute("data-game");
   menu.hidden = false;
   scrollTo(0, 0);
   puzzleButtons[index].focus({ preventScroll: true });
@@ -278,6 +282,7 @@ puzzleButtons.forEach((button, puzzle) => {
   button.addEventListener("click", () => {
     menu.hidden = true;
     game.hidden = false;
+    world.setAttribute("data-game", "");
     scrollTo(0, 0);
     moveTo(puzzle);
     (cover.hidden ? menuButton : startButton).focus({ preventScroll: true });
