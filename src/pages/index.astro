@@ -49,7 +49,7 @@ const groups = [...new Set(options.map(({ stars }) => stars))].map((stars) => ({
             <div class="puzzles">
               {options.map(({ value, size }) => (
                 <button class="puzzle" type="button">
-                  <span class="puzzle-number">{value + 1}</span>
+                  <span class="puzzle-number">{value + 1}<span class="check" hidden>✓</span></span>
                   <span class="puzzle-note">{`${size}×${size}`}</span>
                 </button>
               ))}
@@ -272,8 +272,18 @@ const groups = [...new Set(options.map(({ stars }) => stars))].map((stars) => ({
     font-size: 0.8rem;
     font-weight: 400;
   }
+  /* 細い✓は見落としやすいので、線を太らせる */
+  .check {
+    margin-left: 0.15em;
+    -webkit-text-stroke: 0.1em currentColor;
+  }
+  .puzzle:global([data-solved]) {
+    background: #2e7d4f;
+    color: #fff;
+  }
   .puzzle:global([data-paused]) {
     background: var(--accent);
+    color: inherit;
   }
 
   .ranking,
