@@ -15,5 +15,11 @@
   },
   "exports": {
     "Leaderboard": { "type": "durable-object", "storage": "sqlite" }
+  },
+  // main以外のブランチの試し版。順位表は試し版ごとに空で作られ、本番の記録には触れない
+  "previews": {
+    "durable_objects": {
+      "bindings": [{ "name": "LEADERBOARD", "class_name": "Leaderboard" }]
+    }
   }
 }
