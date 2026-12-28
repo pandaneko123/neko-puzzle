@@ -20,7 +20,6 @@ const CURRENT_KEY = "neko:current";
 const element = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const menu = element("menu");
 const game = element("game");
-const continueButton = element<HTMLButtonElement>("continue");
 const puzzleButtons = [...menu.querySelectorAll<HTMLButtonElement>(".puzzle")];
 const menuButton = element<HTMLButtonElement>("to-menu");
 const board = element("board");
@@ -31,7 +30,6 @@ const prevButton = element<HTMLButtonElement>("prev");
 const nextButton = element<HTMLButtonElement>("next");
 const undoButton = element<HTMLButtonElement>("undo");
 const resetButton = element<HTMLButtonElement>("reset");
-const pauseButton = element<HTMLButtonElement>("pause");
 const numberSelect = element<HTMLSelectElement>("number");
 // ページにはいちばん大きい盤面の分のマスがある。小さい盤面では、余りを隠す
 const allButtons = [...board.querySelectorAll<HTMLButtonElement>(".cell")];
@@ -131,7 +129,6 @@ function render() {
   nextButton.disabled = index === puzzles.length - 1;
   nextButton.classList.toggle("ready", progress.solved);
   undoButton.disabled = history.length === 0 || progress.solved;
-  pauseButton.disabled = !visible || progress.solved;
   resetButton.disabled = progress.paused || progress.cells === emptyCells(rooms.length);
 
   const best = progress.best === null ? "" : `最速 ${formatTime(progress.best)}`;
@@ -228,14 +225,13 @@ board.addEventListener("keydown", (event) => {
   if (cellButtons[target]) focusCell(target);
 });
 
-function start() {
+startButton.addEventListener("click", () => {
   progress.started = true;
   progress.paused = false;
   save();
   render();
   focusCell(0);
-}
-startButton.addEventListener("click", start);
+});
 
 undoButton.addEventListener("click", () => {
   const previous = history.pop();
@@ -268,43 +264,24 @@ prevButton.addEventListener("click", () => moveTo(index - 1));
 nextButton.addEventListener("click", () => moveTo(index + 1));
 numberSelect.addEventListener("change", () => moveTo(Number(numberSelect.value)));
 
-/** 「つづきから」で開く問題。最後に開いた問題を優先する。なければ -1 */
-const findPaused = () =>
-  progress.paused ? index : puzzleButtons.findIndex((button) => button.hasAttribute("data-paused"));
-
-function drawMenu() {
-  const puzzle = findPaused();
-  continueButton.hidden = puzzle === -1;
-  continueButton.textContent = `つづきから（${puzzle + 1}問目）`;
-}
-
 function showMenu() {
   pause();
-  drawMenu();
   game.hidden = true;
   menu.hidden = false;
   scrollTo(0, 0);
-  (continueButton.hidden ? puzzleButtons[index] : continueButton).focus({ preventScroll: true });
+  puzzleButtons[index].focus({ preventScroll: true });
   void ranking.showCrowns();
 }
 menuButton.addEventListener("click", showMenu);
-pauseButton.addEventListener("click", showMenu);
 
-function leaveMenu(puzzle: number) {
-  menu.hidden = true;
-  game.hidden = false;
-  scrollTo(0, 0);
-  moveTo(puzzle);
-}
 puzzleButtons.forEach((button, puzzle) => {
   button.addEventListener("click", () => {
-    leaveMenu(puzzle);
+    menu.hidden = true;
+    game.hidden = false;
+    scrollTo(0, 0);
+    moveTo(puzzle);
     (cover.hidden ? menuButton : startButton).focus({ preventScroll: true });
   });
-});
-continueButton.addEventListener("click", () => {
-  leaveMenu(findPaused());
-  start();
 });
 
 // スタートを押したときから数え始め、中断中と、ほかのタブを見ているあいだは止める
@@ -317,5 +294,4 @@ setInterval(() => {
 
 puzzles.forEach((id, puzzle) => labelPuzzle(puzzle, readProgress(id)));
 open(Math.max(0, puzzles.indexOf(read(CURRENT_KEY) ?? "")));
-drawMenu();
 void ranking.sendAndShow();

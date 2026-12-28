@@ -39,8 +39,6 @@ const groups = [...new Set(options.map(({ stars }) => stars))].map((stars) => ({
   </header>
 
   <section id="menu" class="house" aria-label="メニュー">
-    <button id="continue" class="primary" type="button" hidden>つづきから</button>
-
     <section aria-labelledby="puzzles-title">
       <h2 id="puzzles-title">問題を選ぶ</h2>
       <p class="note">★の数は難しさの目安です。初めてなら、入門からどうぞ</p>
@@ -77,9 +75,6 @@ const groups = [...new Set(options.map(({ stars }) => stars))].map((stars) => ({
         <li>斜めも含めて、隣り合えない</li>
       </ul>
       <p>「スタート」を押すと盤面が見えて、時間が動き始めます。</p>
-      <p>
-        解けないときは「中断」を押すと、時間が止まってメニューへ戻ります。あとで「つづきから」を押すと、続きから解けます。
-      </p>
       <p>マスを押すたびに「✕ → 猫 → 空」と切り替わります。✕は、猫が入れないマスの目印です。</p>
       <p>
         盤面は4×4から10×10まであり、部屋と猫の数は一辺のマスの数と同じです。★の数は難しさの目安で、解くのにかかる手間から付けています。
@@ -107,7 +102,7 @@ const groups = [...new Set(options.map(({ stars }) => stars))].map((stars) => ({
     </div>
     <div class="bar">
       <button id="prev" type="button" aria-label="前の問題">‹</button>
-      <button id="to-menu" type="button">メニュー</button>
+      <button id="to-menu" type="button">メニューへ</button>
       <button id="next" type="button" aria-label="次の問題">›</button>
     </div>
     <div class="bar status">
@@ -132,7 +127,7 @@ const groups = [...new Set(options.map(({ stars }) => stars))].map((stars) => ({
         }
       </div>
       <div id="cover" class="cover" hidden>
-        <button id="start" class="primary" type="button">スタート</button>
+        <button id="start" type="button">スタート</button>
         <p id="cover-note">押すと盤面が見えて、時間が動きます</p>
       </div>
     </div>
@@ -142,7 +137,6 @@ const groups = [...new Set(options.map(({ stars }) => stars))].map((stars) => ({
     <div class="actions">
       <button id="undo" type="button">1手戻す</button>
       <button id="reset" type="button">はじめから</button>
-      <button id="pause" type="button">中断</button>
     </div>
 
     <section class="ranking" aria-labelledby="ranking-title">
@@ -247,7 +241,7 @@ const groups = [...new Set(options.map(({ stars }) => stars))].map((stars) => ({
   }
   .actions {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: 1fr 1fr;
     gap: 0.5rem;
   }
 
@@ -355,11 +349,7 @@ const groups = [...new Set(options.map(({ stars }) => stars))].map((stars) => ({
   .cover p {
     margin: 0;
   }
-  #continue:not([hidden]) {
-    display: block;
-    width: 100%;
-  }
-  .primary {
+  #start {
     min-height: 3.5rem;
     padding-inline: 2rem;
     border: 2px solid var(--wall);
