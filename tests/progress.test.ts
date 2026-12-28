@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatTime, newProgress, parseProgress } from "../src/lib/progress";
+import { formatTime, newProgress, parseProgress, suspend } from "../src/lib/progress";
 
 describe("途中経過の読み込み", () => {
   it("保存した状態をそのまま読める", () => {
@@ -69,6 +69,21 @@ describe("途中経過の読み込み", () => {
     ["秒数が負", JSON.stringify({ ...newProgress(64), seconds: -1 })],
   ])("%sなら新しい状態にする", (_, text) => {
     expect(parseProgress(text, 64)).toEqual(newProgress(64));
+  });
+});
+
+describe("中断", () => {
+  it("解いている途中なら、時間とマスを残して中断する", () => {
+    const playing = { ...newProgress(16), started: true, seconds: 5, cells: "12".padEnd(16, "0") };
+    expect(suspend(playing)).toEqual({ ...playing, paused: true });
+  });
+
+  it.each([
+    ["始めていない", {}],
+    ["解き終えている", { started: true, solved: true }],
+  ])("%s問題は、中断しない", (_, change) => {
+    const progress = { ...newProgress(16), ...change };
+    expect(suspend(progress)).toEqual(progress);
   });
 });
 

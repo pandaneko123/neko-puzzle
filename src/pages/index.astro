@@ -38,9 +38,59 @@ const groups = [...new Set(options.map(({ stars }) => stars))].map((stars) => ({
     <h1>ねこの場所取り</h1>
   </header>
 
-  <section class="house" aria-label="パズル">
+  <section id="menu" class="house" aria-label="メニュー">
+    <button id="continue" class="primary" type="button" hidden>つづきから</button>
+
+    <section aria-labelledby="puzzles-title">
+      <h2 id="puzzles-title">問題を選ぶ</h2>
+      <p class="note">★の数は難しさの目安です。初めてなら、入門からどうぞ</p>
+      {
+        groups.map(({ label, options }) => (
+          <>
+            <h3>{label}</h3>
+            <div class="puzzles">
+              {options.map(({ value, size }) => (
+                <button class="puzzle" type="button">
+                  <span class="puzzle-number">{value + 1}</span>
+                  <span class="puzzle-note">{`${size}×${size}`}</span>
+                </button>
+              ))}
+            </div>
+          </>
+        ))
+      }
+    </section>
+
+    <section class="ranking" aria-labelledby="crowns-title">
+      <h2 id="crowns-title">総合順位</h2>
+      <p class="note">1位を取った問題の数だけ、王冠がもらえます</p>
+      <ol id="crowns"></ol>
+      <p id="crowns-note" role="status">読み込み中</p>
+    </section>
+
+    <section class="rules">
+      <h2>遊び方</h2>
+      <p>猫たちは、近くにほかの猫がいると落ち着きません。みんなの居場所を見つけてください。</p>
+      <ul>
+        <li>1つの部屋（同じ色）に1匹</li>
+        <li>縦の列にも、横の行にも1匹ずつ</li>
+        <li>斜めも含めて、隣り合えない</li>
+      </ul>
+      <p>「スタート」を押すと盤面が見えて、時間が動き始めます。</p>
+      <p>
+        解けないときは「中断」を押すと、時間が止まってメニューへ戻ります。あとで「つづきから」を押すと、続きから解けます。
+      </p>
+      <p>マスを押すたびに「✕ → 猫 → 空」と切り替わります。✕は、猫が入れないマスの目印です。</p>
+      <p>
+        盤面は4×4から10×10まであり、部屋と猫の数は一辺のマスの数と同じです。★の数は難しさの目安で、解くのにかかる手間から付けています。
+      </p>
+      <p>どの問題も答えは1つで、当てずっぽうなしで解けます。途中経過は、このブラウザの中に残ります。</p>
+      <noscript><p>遊ぶには、JavaScriptを有効にしてください。</p></noscript>
+    </section>
+  </section>
+
+  <section id="game" class="house" aria-label="パズル" hidden>
     <div class="bar">
-      <button id="prev" type="button" aria-label="前の問題">‹</button>
       <select id="number" aria-label="問題を選ぶ">
         {
           groups.map(({ label, options }) => (
@@ -54,6 +104,10 @@ const groups = [...new Set(options.map(({ stars }) => stars))].map((stars) => ({
           ))
         }
       </select>
+    </div>
+    <div class="bar">
+      <button id="prev" type="button" aria-label="前の問題">‹</button>
+      <button id="to-menu" type="button">メニュー</button>
       <button id="next" type="button" aria-label="次の問題">›</button>
     </div>
     <div class="bar status">
@@ -78,7 +132,7 @@ const groups = [...new Set(options.map(({ stars }) => stars))].map((stars) => ({
         }
       </div>
       <div id="cover" class="cover" hidden>
-        <button id="start" type="button">スタート</button>
+        <button id="start" class="primary" type="button">スタート</button>
         <p id="cover-note">押すと盤面が見えて、時間が動きます</p>
       </div>
     </div>
@@ -111,33 +165,6 @@ const groups = [...new Set(options.map(({ stars }) => stars))].map((stars) => ({
         </p>
       </form>
     </section>
-
-    <section class="ranking" aria-labelledby="crowns-title">
-      <h2 id="crowns-title">総合順位</h2>
-      <p class="note">1位を取った問題の数だけ、王冠がもらえます</p>
-      <ol id="crowns"></ol>
-      <p id="crowns-note" role="status">読み込み中</p>
-    </section>
-  </section>
-
-  <section class="rules">
-    <h2>遊び方</h2>
-    <p>猫たちは、近くにほかの猫がいると落ち着きません。みんなの居場所を見つけてください。</p>
-    <ul>
-      <li>1つの部屋（同じ色）に1匹</li>
-      <li>縦の列にも、横の行にも1匹ずつ</li>
-      <li>斜めも含めて、隣り合えない</li>
-    </ul>
-    <p>「スタート」を押すと盤面が見えて、時間が動き始めます。</p>
-    <p>
-      解けないときは「中断」を押すと、時間が止まって次の問題へ進みます。あとで同じ問題を開くと、続きから解けます。
-    </p>
-    <p>マスを押すたびに「✕ → 猫 → 空」と切り替わります。✕は、猫が入れないマスの目印です。</p>
-    <p>
-      盤面は4×4から10×10まであり、部屋と猫の数は一辺のマスの数と同じです。初めてなら、入門からどうぞ。★の数は難しさの目安で、解くのにかかる手間から付けています。
-    </p>
-    <p>どの問題も答えは1つで、当てずっぽうなしで解けます。途中経過は、このブラウザの中に残ります。</p>
-    <noscript><p>遊ぶには、JavaScriptを有効にしてください。</p></noscript>
   </section>
 </BaseLayout>
 
@@ -177,18 +204,8 @@ const groups = [...new Set(options.map(({ stars }) => stars))].map((stars) => ({
   .status {
     gap: 0.5rem;
   }
-  /* 狭い画面では、大きさと星が切れないよう、選択欄を1行に広げる */
-  @media (max-width: 25.5rem) {
-    .bar:not(.status) {
-      flex-wrap: wrap;
-    }
-    .bar select {
-      flex-basis: 100%;
-      order: -1;
-    }
-    .bar button {
-      flex: 1;
-    }
+  .bar button {
+    flex: 1;
   }
   #stars {
     letter-spacing: 0.05em;
@@ -203,6 +220,7 @@ const groups = [...new Set(options.map(({ stars }) => stars))].map((stars) => ({
   .bar select,
   .bar button,
   .actions button,
+  .puzzle,
   .ranking button,
   .ranking input {
     min-width: 2.75rem;
@@ -233,13 +251,41 @@ const groups = [...new Set(options.map(({ stars }) => stars))].map((stars) => ({
     gap: 0.5rem;
   }
 
-  .ranking {
-    margin-top: 1rem;
-    border-top: 2px solid rgb(59 42 34 / 0.2);
-  }
-  .ranking h2 {
+  h2 {
     margin: 0.75rem 0 0;
     font-size: 1.2rem;
+  }
+  h3 {
+    margin: 0.75rem 0 0.25rem;
+    font-size: 1rem;
+  }
+  #menu .note {
+    margin: 0.25rem 0;
+  }
+  .puzzles {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 0.5rem;
+  }
+  .puzzle {
+    display: grid;
+    min-height: 3.25rem;
+    padding: 0.25rem 0;
+    place-content: center;
+    line-height: 1.3;
+  }
+  .puzzle-note {
+    font-size: 0.8rem;
+    font-weight: 400;
+  }
+  .puzzle:global([data-paused]) {
+    background: var(--accent);
+  }
+
+  .ranking,
+  .rules {
+    margin-top: 1rem;
+    border-top: 2px solid rgb(59 42 34 / 0.2);
   }
   .ranking p {
     margin: 0.25rem 0;
@@ -309,7 +355,11 @@ const groups = [...new Set(options.map(({ stars }) => stars))].map((stars) => ({
   .cover p {
     margin: 0;
   }
-  #start {
+  #continue:not([hidden]) {
+    display: block;
+    width: 100%;
+  }
+  .primary {
     min-height: 3.5rem;
     padding-inline: 2rem;
     border: 2px solid var(--wall);
@@ -415,13 +465,6 @@ const groups = [...new Set(options.map(({ stars }) => stars))].map((stars) => ({
     }
   }
 
-  .rules {
-    padding: 0.5rem 0.25rem 1rem;
-  }
-  .rules h2 {
-    margin: 0.75rem 0 0;
-    font-size: 1.2rem;
-  }
   .rules p,
   .rules ul {
     margin: 0.5rem 0;

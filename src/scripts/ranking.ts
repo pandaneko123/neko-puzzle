@@ -148,5 +148,5 @@ export function startRanking(game: Game) {
   });
 
   showPlayer();
-  return { show, sendAndShow };
+  return { show, showCrowns, sendAndShow };
 }

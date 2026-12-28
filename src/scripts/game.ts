@@ -4,6 +4,7 @@ import {
   formatTime,
   newProgress,
   parseProgress,
+  suspend,
   type Progress,
 } from "../lib/progress";
 import { MAX_STARS, colOf, findClashes, isSolved, rowOf, sizeOf, starLabel } from "../lib/puzzle";
@@ -17,6 +18,11 @@ const MARK_NAMES = ["空", "✕", "猫"];
 const CURRENT_KEY = "neko:current";
 
 const element = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const menu = element("menu");
+const game = element("game");
+const continueButton = element<HTMLButtonElement>("continue");
+const puzzleButtons = [...menu.querySelectorAll<HTMLButtonElement>(".puzzle")];
+const menuButton = element<HTMLButtonElement>("to-menu");
 const board = element("board");
 const cover = element("cover");
 const startButton = element<HTMLButtonElement>("start");
@@ -40,8 +46,9 @@ let history: string[] = [];
 // 問題を差し替えたときに古い記録が混ざらないよう、部屋の配置を保存の名前にする
 const save = () => write(`neko:${rooms}`, JSON.stringify(progress));
 
+// 途中のままページを閉じた問題も、中断した扱いにする
 const readProgress = (puzzle: string) =>
-  parseProgress(read(`neko:${puzzle}`), puzzle.length);
+  suspend(parseProgress(read(`neko:${puzzle}`), puzzle.length));
 
 const load = (puzzle: string) => (puzzle === rooms ? progress : readProgress(puzzle));
 
@@ -61,10 +68,18 @@ const starsOf = (puzzle: number) => Number(numberSelect.options[puzzle].dataset.
 /** 盤面を見せてよいか。スタートの前と中断中は隠す */
 const isVisible = () => progress.started && !progress.paused;
 
-/** 選択欄に大きさと星を出し、一度でも解いた問題には✓、中断した問題には「中断」を付ける */
-function labelOption(puzzle: number, { best, paused }: Progress) {
+/** 選択欄とメニューで、一度でも解いた問題には✓、中断した問題には「中断」を付ける */
+function labelPuzzle(puzzle: number, { best, paused }: Progress) {
   const side = sizeOf(puzzles[puzzle]);
-  numberSelect.options[puzzle].text = `${puzzle + 1}問目${best === null ? "" : "✓"} ${side}×${side} ${starLabel(starsOf(puzzle))}${paused ? " 中断" : ""}`;
+  const check = best === null ? "" : "✓";
+  const text = `${puzzle + 1}問目${check} ${side}×${side} ${starLabel(starsOf(puzzle))}${paused ? " 中断" : ""}`;
+  numberSelect.options[puzzle].text = text;
+
+  const button = puzzleButtons[puzzle];
+  button.setAttribute("aria-label", text);
+  button.toggleAttribute("data-paused", paused);
+  button.querySelector(".puzzle-number")!.textContent = `${puzzle + 1}${check}`;
+  button.querySelector(".puzzle-note")!.textContent = paused ? "中断" : `${side}×${side}`;
 }
 
 /** 部屋の色と壁を描く。隠しているあいだは、問題がわからないよう何も描かない */
@@ -108,7 +123,7 @@ function render() {
   });
 
   numberSelect.value = String(index);
-  labelOption(index, progress);
+  labelPuzzle(index, progress);
   element("count").textContent = `${cats.length}/${size}匹`;
   element("time").textContent = formatTime(progress.seconds);
   board.classList.toggle("solved", progress.solved);
@@ -129,7 +144,17 @@ function render() {
   if (message.textContent !== text) message.textContent = text;
 }
 
+/** 解いている途中なら、時間を止めて盤面を隠す */
+function pause() {
+  if (!isVisible() || progress.solved) return;
+  progress = suspend(progress);
+  history = [];
+  save();
+  render();
+}
+
 function open(nextIndex: number) {
+  pause();
   index = nextIndex;
   rooms = puzzles[index];
   progress = readProgress(rooms);
@@ -203,13 +228,14 @@ board.addEventListener("keydown", (event) => {
   if (cellButtons[target]) focusCell(target);
 });
 
-startButton.addEventListener("click", () => {
+function start() {
   progress.started = true;
   progress.paused = false;
   save();
   render();
   focusCell(0);
-});
+}
+startButton.addEventListener("click", start);
 
 undoButton.addEventListener("click", () => {
   const previous = history.pop();
@@ -242,14 +268,43 @@ prevButton.addEventListener("click", () => moveTo(index - 1));
 nextButton.addEventListener("click", () => moveTo(index + 1));
 numberSelect.addEventListener("change", () => moveTo(Number(numberSelect.value)));
 
-pauseButton.addEventListener("click", () => {
-  progress.paused = true;
-  history = [];
-  save();
-  render();
-  // 最後の問題には次がないので、そのまま残る
-  if (index < puzzles.length - 1) moveTo(index + 1);
-  if (!isVisible()) startButton.focus();
+/** 「つづきから」で開く問題。最後に開いた問題を優先する。なければ -1 */
+const findPaused = () =>
+  progress.paused ? index : puzzleButtons.findIndex((button) => button.hasAttribute("data-paused"));
+
+function drawMenu() {
+  const puzzle = findPaused();
+  continueButton.hidden = puzzle === -1;
+  continueButton.textContent = `つづきから（${puzzle + 1}問目）`;
+}
+
+function showMenu() {
+  pause();
+  drawMenu();
+  game.hidden = true;
+  menu.hidden = false;
+  scrollTo(0, 0);
+  (continueButton.hidden ? puzzleButtons[index] : continueButton).focus({ preventScroll: true });
+  void ranking.showCrowns();
+}
+menuButton.addEventListener("click", showMenu);
+pauseButton.addEventListener("click", showMenu);
+
+function leaveMenu(puzzle: number) {
+  menu.hidden = true;
+  game.hidden = false;
+  scrollTo(0, 0);
+  moveTo(puzzle);
+}
+puzzleButtons.forEach((button, puzzle) => {
+  button.addEventListener("click", () => {
+    leaveMenu(puzzle);
+    (cover.hidden ? menuButton : startButton).focus({ preventScroll: true });
+  });
+});
+continueButton.addEventListener("click", () => {
+  leaveMenu(findPaused());
+  start();
 });
 
 // スタートを押したときから数え始め、中断中と、ほかのタブを見ているあいだは止める
@@ -260,6 +315,7 @@ setInterval(() => {
   save();
 }, 1000);
 
-puzzles.forEach((id, puzzle) => labelOption(puzzle, readProgress(id)));
+puzzles.forEach((id, puzzle) => labelPuzzle(puzzle, readProgress(id)));
 open(Math.max(0, puzzles.indexOf(read(CURRENT_KEY) ?? "")));
+drawMenu();
 void ranking.sendAndShow();

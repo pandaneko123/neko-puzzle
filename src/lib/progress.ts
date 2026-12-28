@@ -30,6 +30,12 @@ export const newProgress = (cellCount: number): Progress => ({
   sent: false,
 });
 
+/** 解いている途中なら、中断した状態にする */
+export const suspend = (progress: Progress): Progress => ({
+  ...progress,
+  paused: progress.started && !progress.solved,
+});
+
 const isSeconds = (value: unknown): value is number =>
   typeof value === "number" && Number.isFinite(value) && value >= 0;
 
