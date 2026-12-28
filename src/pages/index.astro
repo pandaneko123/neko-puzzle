@@ -211,6 +211,11 @@ const groups = [...new Set(options.map(({ stars }) => stars))].map((stars) => ({
     font-weight: 700;
     cursor: pointer;
   }
+  /* 続けて押しても、ダブルタップの拡大と受け取られないようにする */
+  .board,
+  button {
+    touch-action: manipulation;
+  }
   button:disabled {
     opacity: 0.4;
     cursor: default;
@@ -311,7 +316,6 @@ const groups = [...new Set(options.map(({ stars }) => stars))].map((stars) => ({
     border: 4px solid var(--wall);
     border-radius: 0.4rem;
     overflow: hidden;
-    touch-action: manipulation;
   }
   .cell {
     position: relative;
