@@ -187,7 +187,6 @@ const taps = [
 
     <section id="game" class="house" aria-label="パズル" hidden>
       <div class="bar">
-        <button id="to-menu" type="button">メニューへ</button>
         <button id="prev" type="button" aria-label="前の問題">‹</button>
         <div class="number">
           <span aria-hidden="true"><span id="number-label"></span> ▾</span>
@@ -239,6 +238,7 @@ const taps = [
       <div class="actions">
         <button id="undo" type="button">1手戻す</button>
         <button id="reset" type="button">はじめから</button>
+        <button id="to-menu" type="button">中断する</button>
       </div>
 
       <section class="ranking" aria-labelledby="ranking-title">
@@ -392,12 +392,9 @@ const taps = [
 
   .bar {
     display: grid;
-    grid-template-columns: auto 2.75rem 1fr 2.75rem;
+    grid-template-columns: 2.75rem 1fr 2.75rem;
     gap: 0.375rem;
     font-variant-numeric: tabular-nums;
-  }
-  #to-menu {
-    padding-inline: 0.75rem;
   }
   #prev,
   #next {
@@ -483,7 +480,7 @@ const taps = [
   }
   .actions {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(3, 1fr);
     gap: 0.5rem;
   }
 
