@@ -1,0 +1,277 @@
+---
+import "../../styles/game.css";
+import CatSymbols from "../../components/CatSymbols.astro";
+import PuzzleBar from "../../components/PuzzleBar.astro";
+import PuzzleList from "../../components/PuzzleList.astro";
+import Ranking from "../../components/Ranking.astro";
+import Scores from "../../components/Scores.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import slides from "../../data/slides.json";
+import { colOf, rowOf, sizeOf } from "../../lib/puzzle";
+import { groupByStars } from "../../lib/puzzle-group";
+import { countMoves, follow, goalOf, slideStars, startOf } from "../../lib/slide";
+import { CELL, drawBoard } from "../../lib/slide-art";
+
+const groups = groupByStars(
+  slides.map((board) => ({ size: sizeOf(board), stars: slideStars(countMoves(board)) })),
+);
+// 階ごとの壁紙。入門、星1〜5の順
+const PAPERS = ["#e6f4f9", "#e3f1e6", "#eceafb", "#fdf1d8", "#fce6e3", "#dbeaf2"];
+
+/** 遊び方の図。猫がすべる道を矢印で示す */
+function drawExample(board: string, path: string) {
+  const size = sizeOf(board);
+  const center = (cell: number): [number, number] => [
+    (colOf(cell, size) + 0.5) * CELL,
+    (rowOf(cell, size) + 0.5) * CELL,
+  ];
+  const stops = Array.from({ length: path.length + 1 }, (_, i) => follow(board, path.slice(0, i))!);
+  const [x, y] = center(startOf(board));
+  return {
+    size: size * CELL,
+    art: drawBoard(board),
+    cat: { x: x - 17, y: y - 17 },
+    line: stops.map((cell) => center(cell).join(" ")).join("L"),
+    good: stops.at(-1) === goalOf(board),
+  };
+}
+const goodExample = drawExample("..fx........c...", "ur");
+const examples = [
+  { label: "壁まで止まれない", ...drawExample("...c..x.f", "r") },
+  { label: "家具で止まる", ...drawExample("...cfx...", "r") },
+  { label: "通り過ぎはダメ", ...drawExample("...cf....", "r") },
+];
+const pad = [
+  { direction: "l", label: "左へ", arrow: "←" },
+  { direction: "u", label: "上へ", arrow: "↑" },
+  { direction: "d", label: "下へ", arrow: "↓" },
+  { direction: "r", label: "右へ", arrow: "→" },
+];
+---
+
+<BaseLayout
+  title="すべる猫"
+  description={`氷の上をすべって、魚の所で止まるパズル。6×6から10×10まで、全${slides.length}問。`}
+>
+  <CatSymbols />
+  <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+    <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto">
+      <path d="m1 1 7 4-7 4Z" fill="#c4553b"></path>
+    </marker>
+    <symbol id="pine" viewBox="0 0 40 56">
+      <path d="M17 46h6v10h-6z" fill="#7b4a2d"></path>
+      <path d="M20 2 38 48H2Z" fill="#2f6b5c"></path>
+      <path d="M20 2 38 48H20Z" fill="#265a4e"></path>
+      <path d="m20 2 8 20-5-3-4 5-3-4-4 2Z" fill="#fff"></path>
+    </symbol>
+  </svg>
+
+  <div id="world" class="world">
+    <header class="roof">
+      <svg viewBox="0 0 390 168" preserveAspectRatio="xMidYMax slice" aria-hidden="true" style="--fur:#c9c6c4">
+        <circle class="moon" cx="52" cy="50" r="17" fill="#ffe9a8"></circle>
+        <g transform="translate(0 -14)">
+          <path class="hills" d="M0 168V104q60-24 130-6t140-4 120 6v68Z" fill="#dfeef3"></path>
+          <use href="#pine" x="18" y="52" width="40" height="56"></use>
+          <use href="#pine" x="50" y="68" width="29" height="41"></use>
+          <use href="#pine" x="336" y="54" width="38" height="53"></use>
+          <path d="M8 104h374v24H8Z" fill="#a9d9e8"></path>
+          <path d="M60 116h70M84 122h40M252 114h54" stroke="#fff" stroke-width="2.500" stroke-linecap="round"></path>
+          <path d="M84 104V58q56 26 111 4 55 22 111-4v46" fill="none" stroke="#54737a" stroke-width="2.500" stroke-linejoin="round"></path>
+          {
+            [[104, 65], [128, 70], [152, 71], [174, 68], [216, 68], [238, 71], [262, 70], [286, 65]].map(
+              ([x, y], i) => <circle cx={x} cy={y} r="4" fill={["#ffd98a", "#f6a5b0", "#fff"][i % 3]} />,
+            )
+          }
+          <ellipse cx="195" cy="119" rx="25" ry="5" fill="#6fa9bd"></ellipse>
+          <use href="#cat" x="173" y="75" width="44" height="44"></use>
+        </g>
+        <path d="M0 110h390v58H0Z" fill="#2c5f78"></path>
+        <path d="M0 110h390v5H0Z" fill="#f7fbfc"></path>
+        <path d="M0 162h390v6H0Z" fill="#e08a72"></path>
+      </svg>
+      <h1>すべる猫</h1>
+      <a class="to-town" href="/">町へもどる</a>
+    </header>
+
+    <section id="menu" class="house" aria-label="メニュー">
+      <nav class="tabs" aria-label="メニューの切り替え">
+        <button type="button" aria-controls="rules-panel" aria-current="true">遊び方</button>
+        <button type="button" aria-controls="puzzles-panel">問題</button>
+        <button type="button" aria-controls="scores-panel">順位</button>
+      </nav>
+      <noscript><p class="floor">遊ぶには、JavaScriptを有効にしてください。</p></noscript>
+
+      <section id="puzzles-panel" aria-labelledby="puzzles-title" hidden>
+        <h2 id="puzzles-title" class="visually-hidden">問題を選ぶ</h2>
+        <PuzzleList groups={groups} papers={PAPERS} />
+      </section>
+
+      <Scores />
+
+      <section id="rules-panel" class="rules" aria-labelledby="rules-title">
+        <h2 id="rules-title" class="visually-hidden">遊び方</h2>
+        <div class="goal">
+          <svg viewBox={`0 0 ${goodExample.size} ${goodExample.size}`} aria-hidden="true" style="--fur:#f4a340">
+            <g set:html={goodExample.art} />
+            <path class="way" d={`M${goodExample.line}`} marker-end="url(#arrow)"></path>
+            <use href="#cat" {...goodExample.cat} width="34" height="34"></use>
+          </svg>
+          <div>
+            <h3>魚の所で止まればOK！</h3>
+            <p>猫は、壁か家具に当たるまで止まれない</p>
+          </div>
+        </div>
+        <h3>すべり方</h3>
+        <ul class="ways">
+          {
+            examples.map(({ label, size, art, cat, line, good }) => (
+              <li>
+                <svg viewBox={`0 0 ${size} ${size}`} aria-hidden="true" style="--fur:#f4a340">
+                  <g set:html={art} />
+                  <path class="way" d={`M${line}`} marker-end="url(#arrow)" />
+                  <use href="#cat" {...cat} width="34" height="34" />
+                </svg>
+                {`${good ? "○" : "✕"} ${label}`}
+              </li>
+            ))
+          }
+        </ul>
+        <h3>動かし方</h3>
+        <p>盤面を指ではらうか、下の矢印ボタンを押す。キーボードなら矢印キー</p>
+      </section>
+    </section>
+
+    <section id="game" class="house" aria-label="パズル" hidden>
+      <PuzzleBar groups={groups} />
+      <div class="status">
+        <span id="stars" role="img"></span>
+        <span id="count"></span>
+        <span id="time" aria-label="経過時間">0:00</span>
+      </div>
+
+      <div class="stage">
+        <div id="board" class="rink" role="group" tabindex="0">
+          <svg aria-hidden="true">
+            <g id="tiles"></g>
+            <g id="skater"><use href="#cat" x="3" y="3" width="34" height="34"></use></g>
+          </svg>
+        </div>
+        <div id="cover" class="cover" hidden>
+          <button id="start" type="button">スタート</button>
+          <p id="cover-note">押すと盤面が見えて、時間が動きます</p>
+        </div>
+      </div>
+      <p id="place" class="visually-hidden" role="status"></p>
+
+      <p id="message" class="message" role="status"></p>
+      <div id="pad" class="actions pad">
+        {
+          pad.map(({ direction, label, arrow }) => (
+            <button type="button" data-direction={direction} aria-label={label}>{arrow}</button>
+          ))
+        }
+      </div>
+      <div class="actions">
+        <button id="undo" type="button">1手戻す</button>
+        <button id="reset" type="button">はじめから</button>
+        <button id="to-menu" type="button">中断する</button>
+      </div>
+
+      <Ranking />
+    </section>
+
+    <div class="ground" aria-hidden="true">
+      <svg style="--fur:#fff"><use href="#cat"></use></svg>
+    </div>
+  </div>
+</BaseLayout>
+
+<style>
+  .world {
+    --wood: #4d7f9c;
+    --plaster: #f7fcfe;
+    --ground: #cfe3ea;
+    --ground-edge: #f4fafc;
+  }
+  .world[data-game] .moon {
+    translate: 0 22px;
+  }
+  /* 広い画面では、丘が途中で切れるので消す */
+  @media (min-width: 30.01rem) {
+    .hills {
+      display: none;
+    }
+  }
+  .rink {
+    aspect-ratio: 1;
+    border: 4px solid var(--wall);
+    border-radius: 0.4rem;
+    background: #d3edf6;
+    overflow: hidden;
+    /* はらっても、ページが動かないようにする */
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .rink svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    --fur: #f4a340;
+  }
+  .rink:focus-visible {
+    outline: 3px solid #0b57d0;
+    outline-offset: 2px;
+  }
+  .message {
+    margin-top: 0.5rem;
+    /* 2行になって、下のボタンがずれないようにする */
+    font-size: clamp(0.8rem, 4vw, 1rem);
+    white-space: nowrap;
+  }
+  /* 小さい画面でも盤面と一緒に見えるよう、1列に並べる */
+  .pad {
+    grid-template-columns: repeat(4, 1fr);
+    margin-bottom: 0.75rem;
+  }
+  .pad button {
+    font-size: 1.4rem;
+    line-height: 1;
+  }
+
+  .goal {
+    display: grid;
+    grid-template-columns: 9.5rem 1fr;
+    gap: 0.75rem;
+    align-items: center;
+    margin: 0.5rem 0 1.25rem;
+  }
+  .rules svg {
+    display: block;
+    width: 100%;
+    border: 3px solid var(--wall);
+    border-radius: 0.4rem;
+  }
+  .way {
+    fill: none;
+    stroke: #c4553b;
+    stroke-width: 5;
+    stroke-linejoin: round;
+  }
+  .ways {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.625rem;
+    margin: 0 0 1.25rem;
+    padding: 0;
+    list-style: none;
+    font-size: 0.875rem;
+    font-weight: 700;
+    text-align: center;
+  }
+</style>
+
+<script>
+  import "../../scripts/suberu";
+</script>

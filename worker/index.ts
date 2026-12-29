@@ -1,11 +1,14 @@
 import { DurableObject } from "cloudflare:workers";
 import {
+  GAME_IDS,
   PLAYER_HEADER,
   RANKING_SIZE,
   SCORES_SIZE,
+  gameOf,
+  isGameId,
   isPlayer,
-  isPuzzle,
   parseRecord,
+  type GameId,
   type RankingEntry,
   type RecordInput,
   type ScoreEntry,
@@ -15,7 +18,7 @@ import {
 const markMine = <T extends { rank: number; mine: number }>({ rank, mine, ...entry }: T) =>
   mine ? { ...entry, myRank: rank } : entry;
 
-/** 順位表。全問題の記録を1か所に保存する */
+/** 1つのゲームの順位表。全問題の記録を1か所に保存する */
 export class Leaderboard extends DurableObject<Env> {
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -42,8 +45,17 @@ export class Leaderboard extends DurableObject<Env> {
       name,
       seconds,
     );
-    sql.exec("UPDATE records SET name = ? WHERE player = ? AND name <> ?", name, player, name);
+    this.rename(player, name);
     return this.ranking(puzzle);
+  }
+
+  rename(player: string, name: string) {
+    this.ctx.storage.sql.exec(
+      "UPDATE records SET name = ? WHERE player = ? AND name <> ?",
+      name,
+      player,
+      name,
+    );
   }
 
   /** 速い順。viewer（見ている本人）が圏外なら、最後に本人の行を足す */
@@ -94,12 +106,18 @@ export class Leaderboard extends DurableObject<Env> {
   }
 }
 
+/**
+ * ゲームごとの保存場所の名前。変えると、それまでの記録が見えなくなる。
+ * neko が main なのは、ゲームが1本だけのときに決めた名前のため
+ */
+const STORAGE_NAMES: Record<GameId, string> = { neko: "main", suberu: "suberu" };
+
 const fail = (status: number, error: string) => Response.json({ error }, { status });
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    const leaderboard = env.LEADERBOARD.getByName("main");
+    const boardOf = (game: GameId) => env.LEADERBOARD.getByName(STORAGE_NAMES[game]);
 
     // 順位を見るだけなら、番号はなくてよい
     const viewer = request.headers.get(PLAYER_HEADER) ?? undefined;
@@ -107,20 +125,29 @@ export default {
 
     if (url.pathname === "/api/scores") {
       if (request.method !== "GET") return fail(405, "Method Not Allowed");
-      return Response.json(await leaderboard.scores(viewer));
+      // ゲームが1本だけのときの画面は、game を付けずに読み込む
+      const game = url.searchParams.get("game") ?? "neko";
+      if (!isGameId(game)) return fail(400, "Unknown game");
+      return Response.json(await boardOf(game).scores(viewer));
     }
     if (url.pathname !== "/api/records") return fail(404, "Not Found");
 
     if (request.method === "GET") {
       const puzzle = url.searchParams.get("puzzle");
-      if (!isPuzzle(puzzle)) return fail(400, "Unknown puzzle");
-      return Response.json(await leaderboard.ranking(puzzle, viewer));
+      const game = gameOf(puzzle);
+      if (!puzzle || !game) return fail(400, "Unknown puzzle");
+      return Response.json(await boardOf(game).ranking(puzzle, viewer));
     }
 
     if (request.method === "POST") {
       const record = parseRecord(await request.json().catch(() => null));
-      if (!record) return fail(400, "Invalid record");
-      return Response.json(await leaderboard.add(record));
+      const game = gameOf(record?.puzzle);
+      if (!record || !game) return fail(400, "Invalid record");
+      const entries = await boardOf(game).add(record);
+      // 名前は全ゲームで同じものを使うので、ほかのゲームの記録にも反映する
+      const others = GAME_IDS.filter((id) => id !== game);
+      await Promise.all(others.map((id) => boardOf(id).rename(record.player, record.name)));
+      return Response.json(entries);
     }
 
     return fail(405, "Method Not Allowed");

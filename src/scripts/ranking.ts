@@ -1,5 +1,4 @@
 // 順位表の表示、ニックネームの入力、記録の送信
-import puzzles from "../data/puzzles.json";
 import { formatTime, type Progress } from "../lib/progress";
 import {
   NAME_MAX,
@@ -8,6 +7,7 @@ import {
   SCORES_SIZE,
   cleanName,
   isPlayer,
+  type GameId,
   type RankingEntry,
   type ScoreEntry,
 } from "../lib/record";
@@ -27,9 +27,11 @@ const form = element<HTMLFormElement>("name-form");
 const nameInput = element<HTMLInputElement>("name");
 
 type Game = {
+  id: GameId;
+  puzzles: string[];
   /** 今開いている問題 */
   current: () => string;
-  load: (puzzle: string) => Progress;
+  load: (puzzle: string) => Pick<Progress, "first" | "sent">;
   markSent: (puzzle: string) => void;
 };
 
@@ -89,9 +91,9 @@ function showEntries(entries: RankingEntry[]) {
 }
 
 /** 総合順位を表示する */
-async function showScores() {
+async function showScores(game: GameId) {
   try {
-    const entries = await fetchEntries<ScoreEntry>(SCORES_API);
+    const entries = await fetchEntries<ScoreEntry>(`${SCORES_API}?game=${game}`);
     scoreList.replaceChildren(
       ...entries.slice(0, SCORES_SIZE).map(({ name, points, myRank }) => {
         // 点数が同じ人は、同じ順位にする
@@ -108,6 +110,7 @@ async function showScores() {
 }
 
 export function startRanking(game: Game) {
+  const { puzzles } = game;
   /** 開いている問題の順位を表示する */
   async function show() {
     const puzzle = game.current();
@@ -147,7 +150,7 @@ export function startRanking(game: Game) {
   async function sendAndShow(renamed = false) {
     // 送れなかった記録は、次に解いたときか開いたときに送り直す
     await send(renamed).catch(console.error);
-    await Promise.all([show(), showScores()]);
+    await Promise.all([show(), showScores(game.id)]);
   }
 
   element("rename").addEventListener("click", () => {
@@ -175,5 +178,5 @@ export function startRanking(game: Game) {
   });
 
   showPlayer();
-  return { show, showScores, sendAndShow };
+  return { show, showScores: () => showScores(game.id), sendAndShow };
 }

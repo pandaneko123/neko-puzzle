@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { unstable_startWorker } from "wrangler";
 import puzzles from "../src/data/puzzles.json";
+import slides from "../src/data/slides.json";
 import { cleanName } from "../src/lib/record";
 
 // 本番と同じWorkerを手元で動かして、外から呼び出す
@@ -137,6 +138,46 @@ describe("総合順位", () => {
     const entries = await scores();
     expect(entries).toHaveLength(5);
     for (const entry of entries) expect(Object.keys(entry).sort()).toEqual(["name", "points"]);
+  });
+});
+
+describe("ゲームごとの順位表", () => {
+  beforeAll(async () => {
+    await worker.dispose();
+    await startWorker();
+  }, 60_000);
+
+  const scores = async (query: string) =>
+    (await worker.fetch(`http://example.com/api/scores${query}`)).json();
+
+  it("問題の順位も総合順位も混ざらない", async () => {
+    await post(record);
+    await post({ ...record, player: player(2), name: "みけ", seconds: 40 });
+    const [ranks, points] = [await ranking(puzzles[0]), await scores("?game=neko")];
+
+    await post({ ...record, puzzle: slides[0], seconds: 9 });
+    expect(await ranking(slides[0])).toEqual([{ name: "たま", seconds: 9 }]);
+    expect(await scores("?game=suberu")).toEqual([{ name: "たま", points: 1 }]);
+    // ねこの場所取りの記録は、すべる猫の記録が載っても変わらない
+    expect(await ranking(puzzles[0])).toEqual(ranks);
+    expect(await scores("?game=neko")).toEqual(points);
+  });
+
+  it("ゲームを付けずに読むと、ねこの場所取りの総合順位", async () => {
+    expect(await scores("")).toEqual(await scores("?game=neko"));
+  });
+
+  it("名前を変えると、ほかのゲームでも変わる", async () => {
+    await post({ ...record, puzzle: slides[1], name: "しろ" });
+    expect(await ranking(puzzles[0])).toEqual([
+      { name: "みけ", seconds: 40 },
+      { name: "しろ", seconds: 60 },
+    ]);
+  });
+
+  it("知らないゲームは断る", async () => {
+    const response = await worker.fetch("http://example.com/api/scores?game=main");
+    expect(response.status).toBe(400);
   });
 });
 

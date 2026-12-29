@@ -13,7 +13,8 @@
     "typecheck": "wrangler types && astro check && tsc -p worker",
     "test": "vitest run",
     "check": "pnpm typecheck && pnpm build && pnpm test",
-    "puzzles": "node scripts/generate-puzzles.ts"
+    "puzzles": "node scripts/generate-puzzles.ts",
+    "slides": "node scripts/generate-slides.ts"
   },
   "dependencies": {
     "astro": "^7.5.3"

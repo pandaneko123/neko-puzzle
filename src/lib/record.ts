@@ -1,5 +1,17 @@
 // 順位表に送る記録の形。画面とサーバーの両方で使う。
 import puzzles from "../data/puzzles.json";
+import slides from "../data/slides.json";
+
+/** 順位表のあるゲームと、その問題。順位も総合順位も、ゲームごとに分ける */
+const PUZZLES = { neko: puzzles, suberu: slides };
+export type GameId = keyof typeof PUZZLES;
+export const GAME_IDS = Object.keys(PUZZLES) as GameId[];
+
+export const isGameId = (value: unknown): value is GameId => GAME_IDS.includes(value as GameId);
+
+/** 問題がどのゲームのものか。知らない問題なら undefined */
+export const gameOf = (puzzle: unknown): GameId | undefined =>
+  GAME_IDS.find((id) => PUZZLES[id].includes(puzzle as string));
 
 export const NAME_MAX = 12;
 // 人が解ける速さではない記録と、開いたまま忘れられた記録は受け付けない
@@ -22,7 +34,7 @@ export type RankingEntry = { name: string; seconds: number } & Mine;
 export type ScoreEntry = { name: string; points: number } & Mine;
 
 export type RecordInput = {
-  /** 問題の部屋の配置 */
+  /** 問題の盤面を表す文字列 */
   puzzle: string;
   /** ブラウザごとの番号。同じ人の記録を1つにするために使い、ほかの人には見せない */
   player: string;
@@ -30,8 +42,7 @@ export type RecordInput = {
   seconds: number;
 };
 
-export const isPuzzle = (value: unknown): value is string =>
-  typeof value === "string" && puzzles.includes(value);
+const isPuzzle = (value: unknown): value is string => gameOf(value) !== undefined;
 
 export const isPlayer = (value: unknown): value is string =>
   typeof value === "string" && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(value);

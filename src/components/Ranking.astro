@@ -1,0 +1,24 @@
+---
+import { NAME_MAX } from "../lib/record";
+---
+
+<section class="ranking" aria-labelledby="ranking-title">
+  <h2 id="ranking-title">1問目の順位</h2>
+  <p class="note">初めて解いたときの時間です</p>
+  <ol id="ranking"></ol>
+  <p id="ranking-note" role="status">読み込み中</p>
+  <p id="player" hidden>
+    <span><b id="player-name"></b> で参加中</span>
+    <button id="rename" type="button">名前を変える</button>
+  </p>
+  <form id="name-form" hidden>
+    <label for="name">ニックネームを入れると、順位表に載ります</label>
+    <div>
+      <input id="name" autocomplete="off" maxlength={NAME_MAX * 2} required />
+      <button type="submit">載せる</button>
+    </div>
+    <p id="name-note" class="note">
+      {NAME_MAX}文字まで。誰でも見られるので、本名は入れないでください。もう解いた問題の時間も載ります。
+    </p>
+  </form>
+</section>

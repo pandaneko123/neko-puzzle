@@ -31,12 +31,12 @@ export const newProgress = (cellCount: number): Progress => ({
 });
 
 /** 解いている途中なら、中断した状態にする */
-export const suspend = (progress: Progress): Progress => ({
+export const suspend = <T extends Pick<Progress, "started" | "paused" | "solved">>(progress: T): T => ({
   ...progress,
   paused: progress.started && !progress.solved,
 });
 
-const isSeconds = (value: unknown): value is number =>
+export const isSeconds = (value: unknown): value is number =>
   typeof value === "number" && Number.isFinite(value) && value >= 0;
 
 /** 保存された文字列を読む。壊れているか、マスの数が違えば、新しい状態にする */

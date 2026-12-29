@@ -11,4 +11,10 @@ export const games: Game[] = [
     href: "/neko/",
     plot: "left",
   },
+  {
+    name: "すべる猫",
+    note: "氷をすべって、魚の所で止まるパズル",
+    href: "/suberu/",
+    plot: "right",
+  },
 ];
