@@ -307,6 +307,55 @@ h3 {
   color: var(--wall);
   font-size: 1.4rem;
 }
+/* 解けたとき、盤面に重ねる帯 */
+.clear:not([hidden]) {
+  position: absolute;
+  inset: 50% 4px auto;
+  display: grid;
+  justify-items: center;
+  gap: 0.625rem;
+  padding: 0.625rem 0.5rem 1rem;
+  border-block: 4px solid var(--wall);
+  background: color-mix(in srgb, var(--accent) 50%, transparent);
+  translate: 0 -50%;
+  /* 猫がはねたり、すべって止まったりするのを見せてから出す */
+  animation: clear-pop 0.4s 0.5s ease-out backwards;
+}
+.clear p {
+  margin: 0;
+  /* 後ろの盤面の線や猫に重なっても読めるよう、白いふちを付ける */
+  -webkit-text-stroke: 7px #fff;
+  paint-order: stroke fill;
+  font-size: 2.1rem;
+  font-weight: 700;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* 続けて押した指で、次の問題へ進んでしまわないよう、少しのあいだ押せなくする */
+#clear-next {
+  padding-inline: 1.5rem;
+  animation: clear-wait 1.2s;
+}
+@keyframes clear-pop {
+  from {
+    scale: 1 0;
+  }
+  70% {
+    scale: 1 1.08;
+  }
+}
+@keyframes clear-wait {
+  from,
+  99% {
+    pointer-events: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .clear:not([hidden]) {
+    animation: none;
+  }
+}
 .message {
   min-height: 1.6em;
   margin: 0 0 0.5rem;

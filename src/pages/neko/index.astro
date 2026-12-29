@@ -1,6 +1,7 @@
 ---
 import "../../styles/game.css";
 import CatSymbols from "../../components/CatSymbols.astro";
+import ClearBand from "../../components/ClearBand.astro";
 import PuzzleBar from "../../components/PuzzleBar.astro";
 import PuzzleList from "../../components/PuzzleList.astro";
 import Ranking from "../../components/Ranking.astro";
@@ -176,10 +177,7 @@ const taps = [
           <button id="start" type="button">スタート</button>
           <p id="cover-note">押すと盤面が見えて、時間が動きます</p>
         </div>
-        <div id="clear" class="clear" hidden>
-          <p>クリア！ <span id="clear-time"></span></p>
-          <button id="clear-next" type="button">次の問題へ</button>
-        </div>
+        <ClearBand />
       </div>
 
       <div class="tools">
@@ -340,52 +338,8 @@ const taps = [
       transform: translateY(-18%);
     }
   }
-  .clear:not([hidden]) {
-    position: absolute;
-    inset: 50% 4px auto;
-    display: grid;
-    justify-items: center;
-    gap: 0.625rem;
-    padding: 0.625rem 0.5rem 1rem;
-    border-block: 4px solid var(--wall);
-    background: color-mix(in srgb, var(--accent) 50%, transparent);
-    translate: 0 -50%;
-    /* 猫がはねるのを見せてから出す */
-    animation: pop 0.4s 0.5s ease-out backwards;
-  }
-  .clear p {
-    margin: 0;
-    /* 後ろの盤面の線や猫に重なっても読めるよう、白いふちを付ける */
-    -webkit-text-stroke: 7px #fff;
-    paint-order: stroke fill;
-    font-size: 2.1rem;
-    font-weight: 700;
-    line-height: 1.3;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-  }
-  /* 最後の猫を続けて押した指で、次の問題へ進んでしまわないよう、少しのあいだ押せなくする */
-  #clear-next {
-    padding-inline: 1.5rem;
-    animation: wait 1.2s;
-  }
-  @keyframes pop {
-    from {
-      scale: 1 0;
-    }
-    70% {
-      scale: 1 1.08;
-    }
-  }
-  @keyframes wait {
-    from,
-    99% {
-      pointer-events: none;
-    }
-  }
   @media (prefers-reduced-motion: reduce) {
-    .board:global(.solved) .cat,
-    .clear:not([hidden]) {
+    .board:global(.solved) .cat {
       animation: none;
     }
   }

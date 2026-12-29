@@ -1,6 +1,7 @@
 ---
 import "../../styles/game.css";
 import CatSymbols from "../../components/CatSymbols.astro";
+import ClearBand from "../../components/ClearBand.astro";
 import PuzzleBar from "../../components/PuzzleBar.astro";
 import PuzzleList from "../../components/PuzzleList.astro";
 import Ranking from "../../components/Ranking.astro";
@@ -161,6 +162,7 @@ const pad = [
           <button id="start" type="button">スタート</button>
           <p id="cover-note">押すと盤面が見えて、時間が動きます</p>
         </div>
+        <ClearBand />
       </div>
       <p id="place" class="visually-hidden" role="status"></p>
 

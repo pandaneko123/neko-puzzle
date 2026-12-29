@@ -39,6 +39,8 @@ const tiles = document.querySelector<SVGGElement>("#tiles")!;
 const skater = document.querySelector<SVGGElement>("#skater")!;
 const cover = element("cover");
 const startButton = element<HTMLButtonElement>("start");
+const clearBand = element("clear");
+const clearNextButton = element<HTMLButtonElement>("clear-next");
 const message = element("message");
 const prevButton = element<HTMLButtonElement>("prev");
 const nextButton = element<HTMLButtonElement>("next");
@@ -143,6 +145,9 @@ function render() {
   prevButton.disabled = index === 0;
   nextButton.disabled = index === slides.length - 1;
   nextButton.classList.toggle("ready", progress.solved);
+  clearBand.hidden = !(visible && progress.solved);
+  element("clear-time").textContent = formatTime(progress.seconds);
+  clearNextButton.hidden = nextButton.disabled;
   for (const button of padButtons) button.disabled = !isPlaying();
   undoButton.disabled = !isPlaying() || progress.path === "";
   resetButton.disabled = progress.paused || progress.path === "";
@@ -282,6 +287,11 @@ function moveTo(nextIndex: number) {
 }
 prevButton.addEventListener("click", () => moveTo(index - 1));
 nextButton.addEventListener("click", () => moveTo(index + 1));
+clearNextButton.addEventListener("click", () => {
+  moveTo(index + 1);
+  // 押したボタンが消えても、キーボードで続けられるようにする
+  if (!cover.hidden) startButton.focus({ preventScroll: true });
+});
 numberSelect.addEventListener("change", () => moveTo(Number(numberSelect.value)));
 
 menuButton.addEventListener("click", () => {
