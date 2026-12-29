@@ -1,6 +1,7 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { games, type Plot } from "../lib/games";
+import { NAME_MAX } from "../lib/record";
 import { centerOf, drawBack, drawFront, outlineOf, plots } from "../lib/town";
 
 const spots = (Object.keys(plots) as Plot[]).map((plot) => ({
@@ -85,6 +86,21 @@ const labels = games.map(({ name, plot }) => {
         </div>
       </section>
     </div>
+    <div id="entry" class="entry" hidden>
+      <form id="name-form">
+        <input
+          id="name"
+          aria-label="ニックネーム"
+          aria-describedby="name-note"
+          placeholder="ニックネーム"
+          autocomplete="off"
+          maxlength={NAME_MAX * 2}
+          required
+        />
+        <button type="submit">ランキングに登録</button>
+      </form>
+      <p id="name-note" role="status" tabindex="-1">みんなに見えます。本名は入れないでね</p>
+    </div>
   </div>
 </BaseLayout>
 
@@ -104,6 +120,54 @@ const labels = games.map(({ name, plot }) => {
     position: relative;
     width: min(100vw, 27rem, max(20rem, 65svh));
     container-type: inline-size;
+  }
+  /* 登録の欄があっても、町と一緒に1画面に収める */
+  .town:has(.entry:not([hidden])) .scene {
+    width: min(100vw, 27rem, max(17rem, (100svh - 6.5rem) * 0.654));
+    margin-inline: auto;
+  }
+  .entry {
+    position: relative;
+    width: min(100vw, 27rem);
+    height: 6.5rem;
+    padding: 0 1rem;
+    transition: opacity 0.3s;
+  }
+  .scene:global([data-zoomed]) + .entry {
+    opacity: 0;
+  }
+  .entry form:not([hidden]) {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.5rem;
+  }
+  .entry input,
+  .entry button {
+    min-width: 0;
+    min-height: 3rem;
+    border: 0;
+    border-radius: 0.875rem;
+    padding-inline: 0.875rem;
+    background: #fff9ee;
+    color: var(--wall);
+    font: inherit;
+  }
+  .entry button {
+    background: var(--accent);
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .entry :is(input, button):focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: 2px;
+  }
+  .entry p {
+    margin: 0.375rem 0 0;
+    color: #bcd6d4;
+    font-size: 0.875rem;
+    text-align: center;
+    outline: none;
   }
   svg {
     display: block;
@@ -240,6 +304,7 @@ const labels = games.map(({ name, plot }) => {
     #island,
     .title,
     .label,
+    .entry,
     .scene:global([data-zoomed]) .panel {
       transition: none;
     }

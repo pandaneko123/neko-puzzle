@@ -1,19 +1,17 @@
 // 順位表の表示、ニックネームの入力、記録の送信
 import { formatTime, type Progress } from "../lib/progress";
 import {
-  NAME_MAX,
   PLAYER_HEADER,
   RANKING_SIZE,
   SCORES_SIZE,
-  cleanName,
   isPlayer,
   type GameId,
   type RankingEntry,
   type ScoreEntry,
 } from "../lib/record";
+import { readName, setUpNameForm } from "./name";
 import { read, write } from "./storage";
 
-const NAME_KEY = "neko:name";
 const PLAYER_KEY = "neko:player";
 const API = "/api/records";
 const SCORES_API = "/api/scores";
@@ -44,7 +42,7 @@ function playerId(): string | null {
 }
 
 function showPlayer() {
-  const name = read(NAME_KEY);
+  const name = readName();
   element("player").hidden = name === null;
   element("player-name").textContent = name;
   form.hidden = name !== null;
@@ -129,7 +127,7 @@ export function startRanking(game: Game) {
 
   /** まだ送っていない記録を送る。renamed なら、送り終えた記録も1つ送り直して名前を伝える */
   async function send(renamed = false) {
-    const name = read(NAME_KEY);
+    const name = readName();
     const player = name && playerId();
     if (!player) return;
     for (const puzzle of puzzles) {
@@ -154,25 +152,12 @@ export function startRanking(game: Game) {
   }
 
   element("rename").addEventListener("click", () => {
-    nameInput.value = read(NAME_KEY) ?? "";
+    nameInput.value = readName() ?? "";
     form.hidden = false;
     nameInput.focus();
   });
 
-  nameInput.addEventListener("input", () => nameInput.setCustomValidity(""));
-  form.addEventListener("submit", (event) => {
-    event.preventDefault();
-    const name = cleanName(nameInput.value);
-    if (name === null) {
-      nameInput.setCustomValidity(`${NAME_MAX}文字までの名前を入れてください`);
-      nameInput.reportValidity();
-      return;
-    }
-    if (!write(NAME_KEY, name)) {
-      element("name-note").textContent =
-        "このブラウザでは名前を保存できないため、順位表に載せられません。";
-      return;
-    }
+  setUpNameForm(form, element("name-note"), () => {
     showPlayer();
     void sendAndShow(true);
   });

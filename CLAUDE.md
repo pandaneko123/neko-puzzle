@@ -12,7 +12,7 @@
 - `src/pages/index.astro`：ゲームを選ぶ画面（猫の町）。動きは `src/scripts/town.ts`、絵は `src/lib/town.ts`
 - `src/lib/games.ts`：選ぶ画面に並べるゲーム
 - `src/pages/neko/index.astro`：ねこの場所取りの見た目
-- `src/scripts/game.ts`：ねこの場所取りの盤面の動き。`ranking.ts` は順位表の表示と送信（全ゲーム共通）
+- `src/scripts/game.ts`：ねこの場所取りの盤面の動き。`ranking.ts` は順位表の表示と送信（全ゲーム共通）。`name.ts` はニックネームの保存（町の画面と共通）
 - `src/pages/suberu/index.astro`、`src/scripts/suberu.ts`：すべる猫の見た目と動き。ルールは `src/lib/slide.ts`、盤面の絵は `src/lib/slide-art.ts`、途中経過は `src/lib/slide-progress.ts`、問題は `src/data/slides.json`（手で書き換えない）
 - `src/styles/game.css`、`src/components/`：ゲームの画面で共通の見た目と部品。直すと全ゲームに効く
 - `worker/index.ts`：順位表のAPIと保存。保存場所はゲームごとに別で、ねこの場所取りの `main` という名前を変えると記録が見えなくなる。表の形を変えるときは、本番の記録が残るように書く

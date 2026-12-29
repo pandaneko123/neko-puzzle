@@ -1,10 +1,15 @@
 // 選ぶ画面の動き。建物を押すと、すぐには移らず、ズームして説明を見せる。
 // JavaScriptが動かないときは、建物がそのままゲームへのリンクになる。
+import { readName, setUpNameForm } from "./name";
+
 const element = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const scene = element("scene");
 const map = element("map");
 const island = document.querySelector<SVGGElement>("#island")!;
 const playLink = element<HTMLAnchorElement>("play");
+const entry = element("entry");
+const form = element<HTMLFormElement>("name-form");
+const note = element("name-note");
 const spots = [...document.querySelectorAll<SVGAElement>(".spot")];
 
 let chosen: SVGAElement | undefined;
@@ -20,6 +25,7 @@ function zoomTo(spot: SVGAElement) {
   island.style.transform = `translate(180px, 250px) scale(2.3) translate(${-x}px, ${22 - y}px)`;
   scene.setAttribute("data-zoomed", "");
   map.inert = true;
+  entry.inert = true;
   playLink.focus({ preventScroll: true });
 }
 
@@ -28,6 +34,7 @@ function zoomOut() {
   island.style.transform = "";
   scene.removeAttribute("data-zoomed");
   map.inert = false;
+  entry.inert = false;
   chosen.focus({ preventScroll: true });
   chosen = undefined;
 }
@@ -46,4 +53,15 @@ for (const spot of spots) {
 element("back").addEventListener("click", zoomOut);
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") zoomOut();
+});
+
+// 名前がまだない人にだけ欄を出す。ゲームで名前を入れて戻ってきたときも、見直す
+addEventListener("pageshow", () => {
+  entry.hidden = readName() !== null;
+});
+setUpNameForm(form, note, () => {
+  form.hidden = true;
+  note.textContent = "登録しました。問題を解くと載ります";
+  // 押したボタンが消えても、キーボードで続けられるようにする
+  note.focus({ preventScroll: true });
 });
