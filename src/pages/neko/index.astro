@@ -1,0 +1,825 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import puzzles from "../../data/puzzles.json";
+import { FLOORS, FURS } from "../../lib/colors";
+import { rate } from "../../lib/effort";
+import { MAX_SIZE, colOf, findClashes, rowOf, sizeOf, starLabel } from "../../lib/puzzle";
+import { NAME_MAX } from "../../lib/record";
+
+const options = puzzles.map((rooms, i) => ({
+  value: i,
+  size: sizeOf(rooms),
+  stars: rate(rooms).stars,
+}));
+const groups = [...new Set(options.map(({ stars }) => stars))].map((stars) => ({
+  label: starLabel(stars),
+  options: options.filter((option) => option.stars === stars),
+}));
+// 階ごとの壁紙。入門、星1〜7の順
+const PAPERS = ["#fdeecb", "#e4f0dc", "#dcebf6", "#fbe0d8", "#ece2f6", "#fce6ec", "#f1e4d2", "#d6eeea"];
+
+/** 遊び方の図。けんかの印は、ゲームと同じ判定で付ける */
+function drawExample(rooms: string, cats: number[]) {
+  const size = sizeOf(rooms);
+  const clashing = findClashes(rooms, cats);
+  const cells = [...rooms].map((room, cell) => ({
+    style: `--floor:${FLOORS[Number(room)]};--fur:${FURS[Number(room)]}`,
+    "data-mark": cats.includes(cell) ? "2" : "0",
+    "data-clash": clashing.has(cell) || undefined,
+    "data-wall-top": (rowOf(cell, size) > 0 && rooms[cell - size] !== room) || undefined,
+    "data-wall-left": (colOf(cell, size) > 0 && rooms[cell - 1] !== room) || undefined,
+  }));
+  return { size, cells };
+}
+const goodExample = drawExample("0011201122312333", [1, 7, 8, 14]);
+const badExamples = [
+  { label: "同じ部屋", ...drawExample("011011001", [0, 7]) },
+  { label: "縦・横の列", ...drawExample("011011222", [0, 2, 6]) },
+  { label: "ななめ隣", ...drawExample("011011222", [0, 4]) },
+];
+// マスを押したときの変わり方
+const taps = [
+  { mark: "0", label: "" },
+  { mark: "1", label: "いない" },
+  { mark: "2", label: "いる" },
+  { mark: "0", label: "" },
+];
+---
+
+<BaseLayout
+  title="ねこの場所取り"
+  description={`猫たちを、けんかしないように部屋へ1匹ずつ入れるロジックパズル。4×4から10×10まで、全${puzzles.length}問。`}
+>
+  <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+    <symbol id="cat" viewBox="0 0 40 40">
+      <g stroke="#3b2a22" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M6 5 16 11h8L34 5v17a14 13 0 0 1-28 0Z" fill="var(--fur)"></path>
+        <path d="M17 11.500v4M20 11.500v5M23 11.500v4M2 21l7 1.500M2 27l7-1M38 21l-7 1.500M38 27l-7-1" fill="none"></path>
+        <path d="M20 28.500q-2.500 3-5 .8M20 28.500q2.500 3 5 .8" fill="none"></path>
+      </g>
+      <ellipse cx="14" cy="21.500" rx="2" ry="2.800" fill="#3b2a22"></ellipse>
+      <ellipse cx="26" cy="21.500" rx="2" ry="2.800" fill="#3b2a22"></ellipse>
+      <circle cx="14.700" cy="20.500" r=".8" fill="#fff"></circle>
+      <circle cx="26.700" cy="20.500" r=".8" fill="#fff"></circle>
+      <path d="M17.800 25.500h4.400L20 28.500Z" fill="#d9626b"></path>
+    </symbol>
+    <symbol id="cat-asleep" viewBox="0 0 40 40">
+      <g stroke="#3b2a22" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M6 5 16 11h8L34 5v17a14 13 0 0 1-28 0Z" fill="var(--fur)"></path>
+        <path d="M17 11.500v4M20 11.500v5M23 11.500v4M2 21l7 1.500M2 27l7-1M38 21l-7 1.500M38 27l-7-1" fill="none"></path>
+        <path d="M20 28.500q-2.500 3-5 .8M20 28.500q2.500 3 5 .8M11 21q3 3 6 0M23 21q3 3 6 0" fill="none"></path>
+      </g>
+      <path d="M17.800 25.500h4.400L20 28.500Z" fill="#d9626b"></path>
+    </symbol>
+    <pattern id="tile" width="26" height="22" patternUnits="userSpaceOnUse">
+      <rect width="26" height="22" fill="#c8503c"></rect>
+      <path d="M0 0a13 13 0 0 0 26 0M-13 11a13 13 0 0 0 26 0M13 11a13 13 0 0 0 26 0" fill="none" stroke="#a83d2d" stroke-width="2"></path>
+    </pattern>
+  </svg>
+
+  <div id="world" class="world">
+    <header class="roof">
+      <svg viewBox="0 0 390 168" preserveAspectRatio="xMidYMax slice" aria-hidden="true" style="--fur:#f4a340">
+        <circle class="moon" cx="52" cy="50" r="17" fill="#ffe9a8"></circle>
+        <path class="hills" d="M0 168V140q50-26 110-8h180q50-20 100 4v32Z" fill="#17484e"></path>
+        <path d="M286 66h30v50h-30Z" fill="#7b4a2d"></path>
+        <path d="M281 60h40v11h-40Z" fill="#94603d"></path>
+        <path d="M92 82h206l84 86H8Z" fill="url(#tile)"></path>
+        <path d="M84 76h222v11H84ZM8 160h374v8H8Z" fill="#8f3324"></path>
+        <g stroke="#3b2a22" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M172 78q24 4 22 26t10 18" fill="none" stroke-width="10"></path>
+          <path d="M172 78q24 4 22 26t10 18" fill="none" stroke="#f4a340" stroke-width="6"></path>
+          <path d="M112 78q-4-24 16-30h28q26 6 24 30Z" fill="#f4a340"></path>
+          <path d="M140 49v8M149 49v9M158 50v8" fill="none"></path>
+        </g>
+        <use class="awake" href="#cat" x="97.500" y="35" width="51" height="51"></use>
+        <use class="asleep" href="#cat-asleep" x="97.500" y="35" width="51" height="51"></use>
+      </svg>
+      <h1>ねこの場所取り</h1>
+      <a class="to-town" href="/">町へもどる</a>
+    </header>
+
+    <section id="menu" class="house" aria-label="メニュー">
+      <nav class="tabs" aria-label="メニューの切り替え">
+        <button type="button" aria-controls="rules-panel" aria-current="true">遊び方</button>
+        <button type="button" aria-controls="puzzles-panel">問題</button>
+        <button type="button" aria-controls="scores-panel">順位</button>
+      </nav>
+      <noscript><p class="floor">遊ぶには、JavaScriptを有効にしてください。</p></noscript>
+
+      <section id="puzzles-panel" aria-labelledby="puzzles-title" hidden>
+        <h2 id="puzzles-title" class="visually-hidden">問題を選ぶ</h2>
+        {
+          groups.map(({ label, options }, i) => (
+            <div class="floor" style={`--paper:${PAPERS[i % PAPERS.length]}`}>
+              <h3>{label}</h3>
+              <div class="puzzles">
+                {options.map(({ value, size }) => (
+                  <button class="puzzle" type="button">
+                    <span class="puzzle-number">{value + 1}</span>
+                    <span class="puzzle-note">{`${size}×${size}`}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))
+        }
+      </section>
+
+      <section id="scores-panel" class="ranking" aria-labelledby="scores-title" hidden>
+        <h2 id="scores-title" class="visually-hidden">総合順位</h2>
+        <p class="note">1問解くと1点、1人に勝つごとに＋1点</p>
+        <ol id="scores"></ol>
+        <p id="scores-note" role="status">読み込み中</p>
+      </section>
+
+      <section id="rules-panel" class="rules" aria-labelledby="rules-title">
+        <h2 id="rules-title" class="visually-hidden">遊び方</h2>
+        <div class="good">
+          <div class="board" style={`--size:${goodExample.size}`} aria-hidden="true">
+            {
+              goodExample.cells.map((cell) => (
+                <span class="cell" {...cell}>
+                  <svg class="cat"><use href="#cat" /></svg>
+                </span>
+              ))
+            }
+          </div>
+          <div>
+            <h3>こうなればOK！</h3>
+            <p>どの部屋にも、どの列にも1匹ずつ</p>
+          </div>
+        </div>
+        <h3>こうだと、けんか</h3>
+        <ul class="bad">
+          {
+            badExamples.map(({ label, size, cells }) => (
+              <li>
+                <div class="board" style={`--size:${size}`} aria-hidden="true">
+                  {cells.map((cell) => (
+                    <span class="cell" {...cell}>
+                      <svg class="cat"><use href="#cat" /></svg>
+                    </span>
+                  ))}
+                </div>
+                {label}
+              </li>
+            ))
+          }
+        </ul>
+        <h3>押すたびに変わる</h3>
+        <ol class="taps">
+          {
+            taps.map(({ mark, label }) => (
+              <li>
+                <div class="board" style="--size:1" aria-hidden="true">
+                  <span class="cell" data-mark={mark} style={`--floor:${FLOORS[1]};--fur:${FURS[1]}`}>
+                    <svg class="cat"><use href="#cat" /></svg>
+                    <svg class="cross" viewBox="0 0 10 10"><path d="m2 2 6 6M8 2 2 8" /></svg>
+                  </span>
+                </div>
+                <span class="visually-hidden">{{ "0": "空", "1": "✕", "2": "猫" }[mark]}</span>
+                {label}
+              </li>
+            ))
+          }
+        </ol>
+      </section>
+    </section>
+
+    <section id="game" class="house" aria-label="パズル" hidden>
+      <div class="bar">
+        <button id="prev" type="button" aria-label="前の問題">‹</button>
+        <div class="number">
+          <span aria-hidden="true"><span id="number-label"></span> ▾</span>
+          <select id="number" aria-label="問題を選ぶ">
+            {
+              groups.map(({ label, options }) => (
+                <optgroup label={label}>
+                  {options.map(({ value, size, stars }) => (
+                    <option value={value} data-stars={stars}>
+                      {`${value + 1}問目 ${size}×${size} ${label}`}
+                    </option>
+                  ))}
+                </optgroup>
+              ))
+            }
+          </select>
+        </div>
+        <button id="next" type="button" aria-label="次の問題">›</button>
+      </div>
+      <div class="status">
+        <span id="stars" role="img"></span>
+        <span id="count"></span>
+        <span id="time" aria-label="経過時間">0:00</span>
+      </div>
+
+      <div class="stage">
+        <div id="board" class="board" role="group" aria-label="盤面">
+          {
+            Array.from({ length: MAX_SIZE * MAX_SIZE }, (_, i) => (
+              <button class="cell" type="button" tabindex={i === 0 ? 0 : -1}>
+                <svg class="cat" aria-hidden="true">
+                  <use href="#cat" />
+                </svg>
+                <svg class="cross" viewBox="0 0 10 10" aria-hidden="true">
+                  <path d="m2 2 6 6M8 2 2 8" />
+                </svg>
+              </button>
+            ))
+          }
+        </div>
+        <div id="cover" class="cover" hidden>
+          <button id="start" type="button">スタート</button>
+          <p id="cover-note">押すと盤面が見えて、時間が動きます</p>
+        </div>
+      </div>
+
+      <label class="auto"><input id="auto-cross" type="checkbox" autocomplete="off" />自動✕</label>
+      <p id="message" class="message" role="status"></p>
+
+      <div class="actions">
+        <button id="undo" type="button">1手戻す</button>
+        <button id="reset" type="button">はじめから</button>
+        <button id="to-menu" type="button">中断する</button>
+      </div>
+
+      <section class="ranking" aria-labelledby="ranking-title">
+        <h2 id="ranking-title">1問目の順位</h2>
+        <p class="note">初めて解いたときの時間です</p>
+        <ol id="ranking"></ol>
+        <p id="ranking-note" role="status">読み込み中</p>
+        <p id="player" hidden>
+          <span><b id="player-name"></b> で参加中</span>
+          <button id="rename" type="button">名前を変える</button>
+        </p>
+        <form id="name-form" hidden>
+          <label for="name">ニックネームを入れると、順位表に載ります</label>
+          <div>
+            <input id="name" autocomplete="off" maxlength={NAME_MAX * 2} required />
+            <button type="submit">載せる</button>
+          </div>
+          <p id="name-note" class="note">
+            {NAME_MAX}文字まで。誰でも見られるので、本名は入れないでください。もう解いた問題の時間も載ります。
+          </p>
+        </form>
+      </section>
+    </section>
+
+    <div class="ground" aria-hidden="true">
+      <svg style="--fur:#fff"><use href="#cat"></use></svg>
+    </div>
+  </div>
+</BaseLayout>
+
+<style>
+  /* 画面の端まで使う */
+  .world {
+    --wood: #7b4a2d;
+    margin: -1rem;
+  }
+  .roof {
+    position: relative;
+  }
+  .roof svg {
+    display: block;
+    width: 100%;
+    aspect-ratio: 390 / 168;
+  }
+  /* 問題の画面では、盤面が上に来るよう、空を切り詰める */
+  .world[data-game] .roof svg {
+    aspect-ratio: 390 / 132;
+  }
+  .world[data-game] .moon {
+    translate: 0 22px;
+  }
+  .asleep,
+  .world[data-game][data-solved] .awake {
+    display: none;
+  }
+  .world[data-game][data-solved] .asleep {
+    display: inline;
+  }
+  h1 {
+    position: absolute;
+    inset: auto 0 0.875rem;
+    margin: 0;
+    font-size: clamp(1.6rem, 7.7vw, 2.3rem);
+    line-height: 1.1;
+    text-align: center;
+  }
+  .to-town {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.625rem;
+    display: grid;
+    place-content: center;
+    min-height: 2.75rem;
+    padding-inline: 1rem;
+    border-radius: 2rem;
+    background: #17484e;
+    color: var(--plaster);
+    font-size: 0.875rem;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .to-town:focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: 2px;
+  }
+  .world[data-game] .to-town {
+    display: none;
+  }
+  .house {
+    margin-inline: 0.625rem;
+    border: solid var(--wood);
+    border-width: 0 6px;
+    background: var(--plaster);
+    color: var(--wall);
+  }
+  #game {
+    padding: 0.75rem 0.375rem 1rem;
+  }
+  .floor,
+  #menu .ranking,
+  .rules {
+    padding: 0.5rem 0.625rem 1rem;
+    background: var(--paper);
+  }
+  .floor:not(:last-child),
+  .tabs {
+    border-bottom: 9px solid var(--wood);
+  }
+  /* 芝生の猫が、ボタンや文字に重ならないようにする */
+  .floor:last-child,
+  #menu .ranking,
+  .rules {
+    padding-bottom: 2.75rem;
+  }
+  .tabs {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.5rem;
+    padding: 0.625rem 0.625rem 0.75rem;
+    background: var(--plaster);
+  }
+  #game .ranking {
+    padding-inline: 0.375rem;
+  }
+  .ground {
+    position: relative;
+    z-index: 0;
+    height: 2.5rem;
+    background: #4f8a4b;
+    border-top: 6px solid #6ba65f;
+  }
+  .ground svg {
+    position: absolute;
+    top: -2.125rem;
+    right: 2.125rem;
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+  .world[data-game] .ground svg {
+    display: none;
+  }
+  /* 芝生を、画面の左右と下の端まで伸ばす */
+  .ground::before,
+  .ground::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-image: linear-gradient(#4f8a4b 0 0) fill 0 / 0 / 0 100vw 100vh;
+  }
+  .ground::before {
+    inset: -6px 0 auto;
+    height: 6px;
+    border-image: linear-gradient(#6ba65f 0 0) fill 0 / 0 / 0 100vw;
+  }
+  /* 広い画面では、丘が途中で切れるので消す */
+  @media (min-width: 30.01rem) {
+    .hills {
+      display: none;
+    }
+  }
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .bar {
+    display: grid;
+    grid-template-columns: 2.75rem 1fr 2.75rem;
+    gap: 0.375rem;
+    font-variant-numeric: tabular-nums;
+  }
+  #prev,
+  #next {
+    padding: 0;
+    font-size: 1.6rem;
+    line-height: 1;
+  }
+  /* 閉じているときは番号だけを見せ、透明にした選択欄を上に重ねる */
+  .number {
+    position: relative;
+    display: grid;
+    place-content: center;
+  }
+  .number select {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    font: inherit;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .status {
+    display: flex;
+    gap: 0.75rem;
+    margin-block: 0.625rem 0.5rem;
+    padding-inline: 0.25rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  /* 星7で1時間を超えても、折り返して盤面がずれないようにする */
+  @media (max-width: 400px) {
+    .status {
+      gap: 0.5rem;
+      font-size: 0.875rem;
+    }
+  }
+  #count {
+    margin-left: auto;
+  }
+  #time {
+    min-width: 2.75em;
+    text-align: right;
+  }
+  .number,
+  .tabs button,
+  .bar button,
+  .actions button,
+  .puzzle,
+  #start,
+  .ranking button,
+  .ranking input {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    border: 2px solid var(--wall);
+    border-radius: 9px 9px 3px 3px;
+    background: #fff;
+    box-shadow: 0 4px 0 var(--wood);
+    color: inherit;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  /* 選んでいるボタンは、色を変えるだけでなく、押し込んで見せる */
+  .tabs [aria-current] {
+    background: var(--accent);
+    box-shadow: none;
+    translate: 0 4px;
+  }
+  .ranking input {
+    border-radius: 3px;
+    box-shadow: none;
+  }
+  button:focus-visible,
+  input:focus-visible,
+  .number:has(:focus-visible) {
+    outline: 3px solid #0b57d0;
+    outline-offset: 2px;
+  }
+  /* 続けて押しても、ダブルタップの拡大と受け取られないようにする */
+  .board,
+  button {
+    touch-action: manipulation;
+  }
+  button:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+  #next.ready {
+    background: var(--accent);
+  }
+  .actions {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.5rem;
+  }
+
+  h2 {
+    margin: 0.75rem 0 0;
+    font-size: 1.2rem;
+  }
+  h3 {
+    margin: 0 0 0.375rem;
+    font-size: 1rem;
+    line-height: 1.4;
+  }
+  #menu .note {
+    margin: 0.25rem 0;
+  }
+  .puzzles {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 0.5rem;
+  }
+  .puzzle {
+    display: grid;
+    min-height: 3.25rem;
+    padding: 0.25rem 0;
+    place-content: center;
+    line-height: 1.3;
+  }
+  .puzzle-note {
+    font-size: 0.8rem;
+    font-weight: 400;
+  }
+  .puzzle:global([data-solved]) {
+    background: #2e7d4f;
+    color: #fff;
+  }
+  .puzzle:global([data-paused]) {
+    background: var(--accent);
+    color: inherit;
+  }
+  /* 解き直しの途中：上の番号側を緑、下の「中断」側を黄色にする */
+  .puzzle:global([data-solved][data-paused]) {
+    background: linear-gradient(#2e7d4f 50%, var(--accent) 50%);
+  }
+  .puzzle:global([data-solved][data-paused]) .puzzle-number {
+    color: #fff;
+  }
+
+  .ranking p {
+    margin: 0.25rem 0;
+  }
+  .note {
+    font-size: 0.875rem;
+  }
+  .ranking ol {
+    margin: 0.5rem 0;
+    padding: 0;
+    list-style: none;
+    font-variant-numeric: tabular-nums;
+  }
+  .ranking ol :global(li) {
+    display: flex;
+    gap: 0.5em;
+    padding: 0.25rem 0;
+  }
+  /* 10位まで、名前の始まりをそろえる */
+  .ranking ol :global(.rank) {
+    flex: none;
+    width: 2.75em;
+    text-align: right;
+  }
+  .ranking ol :global(.name) {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .ranking ol :global(.you) {
+    flex: none;
+    align-self: center;
+    padding-inline: 0.5em;
+    border: 2px solid var(--wall);
+    border-radius: 1em;
+    background: var(--accent);
+    font-size: 0.75rem;
+    font-weight: 700;
+  }
+  .ranking ol :global(.value) {
+    flex: none;
+    font-weight: 700;
+  }
+  #player:not([hidden]),
+  .ranking form div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+  .ranking button {
+    flex: none;
+    padding-inline: 0.75rem;
+  }
+  .ranking input {
+    flex: 1;
+    width: 100%;
+    padding-inline: 0.6rem;
+    cursor: text;
+  }
+
+  .stage {
+    position: relative;
+  }
+  .cover:not([hidden]) {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 0.75rem;
+    border: 4px solid var(--wall);
+    border-radius: 0.4rem;
+    /* カーテンレール、合わせ目、ひだ */
+    background:
+      linear-gradient(var(--wood) 0 12px, transparent 0),
+      linear-gradient(90deg, transparent calc(50% - 2px), #12393e 0 calc(50% + 2px), transparent 0),
+      repeating-linear-gradient(90deg, #2f7780 0 15px, #286870 15px 30px);
+    color: var(--plaster);
+    text-align: center;
+    font-weight: 700;
+  }
+  .cover p {
+    margin: 0;
+  }
+  #start {
+    min-height: 3.5rem;
+    padding-inline: 2rem;
+    background: var(--accent);
+    color: var(--wall);
+    font-size: 1.4rem;
+  }
+
+  .board {
+    display: grid;
+    grid-template-columns: repeat(var(--size, 10), minmax(0, 1fr));
+    border: 4px solid var(--wall);
+    border-radius: 0.4rem;
+    /* マスの幅が半端なとき、すき間が白い線に見えないようにする */
+    background: #b9a692;
+    overflow: hidden;
+  }
+  .cell {
+    position: relative;
+    aspect-ratio: 1;
+    min-width: 0;
+    padding: 0;
+    border: 0 solid var(--wall);
+    border-radius: 0;
+    background: var(--floor, #ddd);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* 部屋の中のマス目は細く、部屋の境目は太い壁にする */
+  .cell::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: solid rgb(59 42 34 / 0.18);
+    border-width: 1px 0 0 1px;
+  }
+  .cell:global([data-wall-top]) {
+    border-top-width: 3px;
+  }
+  .cell:global([data-wall-left]) {
+    border-left-width: 3px;
+  }
+  .cell:focus-visible {
+    z-index: 1;
+    outline: 3px solid #0b57d0;
+    outline-offset: -3px;
+  }
+  .cell svg {
+    position: absolute;
+    inset: 8%;
+    width: 84%;
+    height: 84%;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .cell:global([data-mark="1"]) .cross,
+  .cell:global([data-mark="2"]) .cat {
+    visibility: visible;
+  }
+  .cross {
+    fill: none;
+    stroke: rgb(59 42 34 / 0.6);
+    stroke-width: 1.1;
+    stroke-linecap: round;
+    scale: 0.6;
+  }
+  /* けんか中：赤い枠と「！」で示す */
+  .cell:global([data-clash]) {
+    box-shadow: inset 0 0 0 4px #c4161c;
+  }
+  .cell:global([data-clash])::after {
+    content: "！";
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 1.25em;
+    background: #c4161c;
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+  .auto {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: fit-content;
+    min-height: 2.75rem;
+    margin-left: auto;
+    padding-inline: 0.5rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .auto input {
+    width: 1.4rem;
+    height: 1.4rem;
+    margin: 0;
+    accent-color: #2e7d4f;
+    cursor: inherit;
+  }
+  .message {
+    min-height: 1.6em;
+    margin: 0 0 0.5rem;
+    text-align: center;
+    font-weight: 700;
+  }
+
+  .board:global(.solved) .cat {
+    animation: hop 0.5s ease-out;
+  }
+  @keyframes hop {
+    40% {
+      transform: translateY(-18%);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .board:global(.solved) .cat {
+      animation: none;
+    }
+  }
+
+  .rules h3 {
+    font-size: 1.1rem;
+  }
+  .rules p {
+    margin: 0;
+  }
+  .rules .cell {
+    cursor: default;
+  }
+  /* 図はマスが小さいので、猫が見えるよう、けんかの印を控えめにする */
+  .bad .cell:global([data-clash]) {
+    box-shadow: inset 0 0 0 2px #c4161c;
+  }
+  .bad .cell:global([data-clash])::after {
+    font-size: 0.55rem;
+  }
+  .good {
+    display: grid;
+    grid-template-columns: 9.5rem 1fr;
+    gap: 0.75rem;
+    align-items: center;
+    margin: 0.5rem 0 1.25rem;
+  }
+  .bad,
+  .taps {
+    display: grid;
+    margin: 0 0 1.25rem;
+    padding: 0;
+    list-style: none;
+    text-align: center;
+    font-weight: 700;
+  }
+  .bad {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.625rem;
+  }
+  .taps {
+    grid-template-columns: repeat(4, 3.25rem);
+    justify-content: space-between;
+    margin-bottom: 0;
+  }
+  .taps li {
+    position: relative;
+  }
+  .taps li + li::before {
+    content: "→" / "";
+    position: absolute;
+    top: 0.75rem;
+    right: calc(100% + 0.35rem);
+    font-size: 1.2rem;
+    line-height: 1.75rem;
+  }
+</style>
+
+<script>
+  import "../../scripts/game";
+</script>

@@ -8,8 +8,10 @@
 - `pnpm puzzles`：`generate-puzzles.ts` の `PLAN` に足りない分だけ問題を作り、やさしい順に並べ直す。公開した問題は、遊んだ人の記録が使えなくなるので変えない
 
 ## 構成
-- `src/pages/index.astro`：画面の見た目
-- `src/scripts/game.ts`：盤面の動き。`ranking.ts` は順位表の表示と送信
+- `src/pages/index.astro`：ゲームを選ぶ画面（猫の町）。動きは `src/scripts/town.ts`、絵は `src/lib/town.ts`
+- `src/lib/games.ts`：選ぶ画面に並べるゲーム
+- `src/pages/neko/index.astro`：ねこの場所取りの見た目
+- `src/scripts/game.ts`：ねこの場所取りの盤面の動き。`ranking.ts` は順位表の表示と送信
 - `worker/index.ts`：順位表のAPIと保存。表の形を変えるときは、本番の記録が残るように書く
 - `src/lib/record.ts`：記録の検証。画面とAPIの両方で使う
 - `src/lib/puzzle.ts`：ルールの判定、解く処理。画面に依存させない
