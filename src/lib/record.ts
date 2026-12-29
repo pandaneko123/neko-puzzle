@@ -1,9 +1,11 @@
 // 順位表に送る記録の形。画面とサーバーの両方で使う。
+import forests from "../data/forests.json";
 import puzzles from "../data/puzzles.json";
 import slides from "../data/slides.json";
+import { TAPS_MAX, TAPS_MIN } from "./forest";
 
 /** 順位表のあるゲームと、その問題。順位も総合順位も、ゲームごとに分ける */
-const PUZZLES = { neko: puzzles, suberu: slides };
+const PUZZLES = { neko: puzzles, suberu: slides, mori: forests };
 export type GameId = keyof typeof PUZZLES;
 export const GAME_IDS = Object.keys(PUZZLES) as GameId[];
 
@@ -15,8 +17,16 @@ export const gameOf = (puzzle: unknown): GameId | undefined =>
 
 export const NAME_MAX = 12;
 // 人が解ける速さではない記録と、開いたまま忘れられた記録は受け付けない
-const SECONDS_MIN = 2;
-const SECONDS_MAX = 24 * 60 * 60;
+const TIME_RANGE = [2, 24 * 60 * 60];
+/** 記録の値（seconds）の、ありえる範囲 */
+const RANGES: Record<GameId, number[]> = {
+  neko: TIME_RANGE,
+  suberu: TIME_RANGE,
+  mori: [TAPS_MIN, TAPS_MAX],
+};
+
+/** 値が同じ人を、同じ順位にするゲーム。ほかのゲームでは、先に載った人を上にする */
+export const isTied = (game: GameId | undefined) => game === "mori";
 
 /** 順位表に出す人数。見ている本人がこれより下なら、最後に本人の行が1つ増える */
 export const RANKING_SIZE = 10;
@@ -28,6 +38,7 @@ export const PLAYER_HEADER = "x-player";
 /** 見ている本人の行にだけ、順位を付ける */
 type Mine = { myRank?: number };
 
+/** seconds は記録の値で、少ないほど上。時間を比べるゲームでは秒数、森のかくれんぼでは押した回数 */
 export type RankingEntry = { name: string; seconds: number } & Mine;
 
 /** 総合順位 */
@@ -41,8 +52,6 @@ export type RecordInput = {
   name: string;
   seconds: number;
 };
-
-const isPuzzle = (value: unknown): value is string => gameOf(value) !== undefined;
 
 export const isPlayer = (value: unknown): value is string =>
   typeof value === "string" && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(value);
@@ -62,16 +71,17 @@ export function parseRecord(data: unknown): RecordInput | null {
   if (typeof data !== "object" || data === null) return null;
   const { puzzle, player, name: rawName, seconds } = data as Record<string, unknown>;
   const name = cleanName(rawName);
+  const game = gameOf(puzzle);
   if (
-    !isPuzzle(puzzle) ||
+    game === undefined ||
     !isPlayer(player) ||
     name === null ||
     typeof seconds !== "number" ||
     !Number.isInteger(seconds) ||
-    seconds < SECONDS_MIN ||
-    seconds > SECONDS_MAX
+    seconds < RANGES[game][0] ||
+    seconds > RANGES[game][1]
   ) {
     return null;
   }
-  return { puzzle, player, name, seconds };
+  return { puzzle: puzzle as string, player, name, seconds };
 }

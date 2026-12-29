@@ -65,6 +65,7 @@ const load = (target: string) => (target === board ? progress : readProgress(tar
 
 const ranking = startRanking({
   id: "suberu",
+  format: formatTime,
   puzzles: slides,
   current: () => board,
   load,

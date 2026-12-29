@@ -16,9 +16,13 @@
 
 氷の上をすべって、魚の所で止まるパズル。6×6から10×10まで、全50問。難しさは入門と星1〜7で示す。猫は、壁か家具に当たるまで止まれない。
 
+## 森のかくれんぼ
+
+草むらを押すと、かくれた猫まで何歩かわかる。少ない回数で3匹見つけるゲーム。全部で30の森。
+
 ## 順位表
 
-ニックネームを入れると、初めて解いたときの時間が順位表に載る。順位はゲームごとに分かれている。
+ニックネームを入れると、初めて解いたときの記録が順位表に載る。森のかくれんぼは回数、ほかは時間を比べる。順位はゲームごとに分かれている。
 
 遊ぶ：https://neko-puzzle.pandaneko123.workers.dev
 
@@ -43,6 +47,6 @@ pnpm check
 
 ## 作り
 
-画面はAstro、順位表はCloudflare WorkersとDurable Objects（SQLite）。`main` に載せると自動で公開される。問題は `pnpm puzzles` と `pnpm slides` で足し、`src/data/` に入れてある。
+画面はAstro、順位表はCloudflare WorkersとDurable Objects（SQLite）。`main` に載せると自動で公開される。問題は `pnpm puzzles`、`pnpm slides`、`pnpm forests` で足し、`src/data/` に入れてある。
 
 AIエージェント（Claude Code）と一緒に開発している。ルールは [CLAUDE.md](CLAUDE.md)、要件は [docs/requirements.md](docs/requirements.md)。

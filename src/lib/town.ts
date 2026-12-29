@@ -198,6 +198,11 @@ function drawRink(): string {
 }
 
 function drawGrove(): string {
+  // 茂みから顔だけ出した猫
+  const [x, y] = toScreen([-0.57, -0.31]);
+  const peeking =
+    `<use href="#town-face" x="${x - 11}" y="${y - 15}" width="22" height="22" style="--fur:#fff"/>` +
+    `<g transform="translate(${x} ${y + 6})" fill="#3f7a45"><ellipse cx="-9" rx="10" ry="6"/><ellipse cx="9" rx="10" ry="6"/><ellipse cy="1" rx="10" ry="5.500" fill="#4b8b50"/></g>`;
   return (
     flat(GROVE, FAR, FAR) +
     tree([-0.76, -0.76], 1.1) +
@@ -206,7 +211,8 @@ function drawGrove(): string {
     tree([-0.55, -0.55], 1.2) +
     box([-0.4, -0.2], [-0.36, -0.3], [5, 7], [WOOD, "#74492e", "#b57d52"]) +
     flowers("#fff", [-0.7, -0.2], [-0.6, -0.25], [-0.24, -0.62], [-0.3, -0.55]) +
-    flowers(PINK, [-0.65, -0.22], [-0.22, -0.5])
+    flowers(PINK, [-0.65, -0.22], [-0.22, -0.5]) +
+    peeking
   );
 }
 
@@ -218,7 +224,7 @@ function drawPond(): string {
   return flat(GROVE, NEAR, NEAR) + water + tree([0.85, 0.85], 0.8);
 }
 
-/** 建物より奥にあるもの。月と星、島、道、林 */
+/** 建物より奥にあるもの。月と星、島、道 */
 export function drawBack(): string {
   const stars = [[38, 40], [70, 128], [322, 46], [24, 190], [340, 200], [262, 24], [110, 22], [30, 470], [334, 455]]
     .map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i % 2 ? 1 : 1.5}"/>`)
@@ -233,7 +239,6 @@ export function drawBack(): string {
     box(all, all, [-8, 0], ["#4f8c5d", "#417750", "#62a068"]) +
     road("#cdb98c", 0.115) +
     road(PATH, 0.095) +
-    drawGrove() +
     lamp(-0.15, -0.62)
   );
 }
@@ -242,7 +247,9 @@ export function drawBack(): string {
 export const drawFront = () =>
   cat([0.02, 0.06], 17, "#fff") + drawPond() + lamp(0.62, 0.15);
 
+// 奥にあるものから順に描く
 export const plots: Record<Plot, { draw: () => string; center: Point }> = {
+  back: { draw: drawGrove, center: [-0.5, -0.5] },
   left: { draw: drawHouse, center: [-0.5, 0.5] },
   right: { draw: drawRink, center: [0.5, -0.5] },
 };

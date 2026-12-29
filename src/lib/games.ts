@@ -1,8 +1,8 @@
 // 選ぶ画面に並べるゲーム。遊べるものだけを書く。
 export type Game = { name: string; note: string; href: string; plot: Plot };
 
-/** 町の区画。left は瓦の家、right は氷のスケート場 */
-export type Plot = "left" | "right";
+/** 町の区画。back は奥の林、left は瓦の家、right は氷のスケート場 */
+export type Plot = "back" | "left" | "right";
 
 export const games: Game[] = [
   {
@@ -16,5 +16,11 @@ export const games: Game[] = [
     note: "氷をすべって、魚の所で止まるパズル",
     href: "/suberu/",
     plot: "right",
+  },
+  {
+    name: "森のかくれんぼ",
+    note: "歩数を手がかりに、かくれた猫を見つけるゲーム",
+    href: "/mori/",
+    plot: "back",
   },
 ];

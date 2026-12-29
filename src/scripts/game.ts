@@ -65,6 +65,7 @@ const load = (puzzle: string) => (puzzle === rooms ? progress : readProgress(puz
 
 const ranking = startRanking({
   id: "neko",
+  format: formatTime,
   puzzles,
   current: () => rooms,
   load,

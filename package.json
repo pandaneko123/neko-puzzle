@@ -14,7 +14,8 @@
     "test": "vitest run",
     "check": "pnpm typecheck && pnpm build && pnpm test",
     "puzzles": "node scripts/generate-puzzles.ts",
-    "slides": "node scripts/generate-slides.ts"
+    "slides": "node scripts/generate-slides.ts",
+    "forests": "node scripts/generate-forests.ts"
   },
   "dependencies": {
     "astro": "^7.5.3"

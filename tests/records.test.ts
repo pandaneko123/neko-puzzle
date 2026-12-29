@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { unstable_startWorker } from "wrangler";
+import forests from "../src/data/forests.json";
 import puzzles from "../src/data/puzzles.json";
 import slides from "../src/data/slides.json";
 import { cleanName } from "../src/lib/record";
@@ -178,6 +179,65 @@ describe("ゲームごとの順位表", () => {
   it("知らないゲームは断る", async () => {
     const response = await worker.fetch("http://example.com/api/scores?game=main");
     expect(response.status).toBe(400);
+  });
+});
+
+describe("回数を比べる順位表（森のかくれんぼ）", () => {
+  beforeAll(async () => {
+    await worker.dispose();
+    await startWorker();
+    const counts = [9, 7, 9, 12];
+    for (const [i, seconds] of counts.entries()) {
+      await post({ puzzle: forests[0], player: player(i + 1), name: `猫${i + 1}`, seconds });
+    }
+  }, 60_000);
+
+  const read = async (path: string, viewer: number) =>
+    (
+      await worker.fetch(`http://example.com/api/${path}`, {
+        headers: { "x-player": player(viewer) },
+      })
+    ).json();
+
+  it("回数が少ない順に並び、同じ回数なら同じ順位になる", async () => {
+    const path = `records?puzzle=${forests[0]}`;
+    expect(await read(path, 3)).toEqual([
+      { name: "猫2", seconds: 7 },
+      { name: "猫1", seconds: 9 },
+      { name: "猫3", seconds: 9, myRank: 2 },
+      { name: "猫4", seconds: 12 },
+    ]);
+    expect(await read(path, 4)).toContainEqual({ name: "猫4", seconds: 12, myRank: 4 });
+  });
+
+  it("同じ回数の人には、勝ったことにならない", async () => {
+    expect(await read("scores?game=mori", 3)).toEqual([
+      { name: "猫2", points: 4 },
+      { name: "猫1", points: 2 },
+      { name: "猫3", points: 2, myRank: 2 },
+      { name: "猫4", points: 1 },
+    ]);
+  });
+
+  it("ほかのゲームの順位は変わらない", async () => {
+    for (const game of ["neko", "suberu"]) expect(await read(`scores?game=${game}`, 1)).toEqual([]);
+  });
+
+  it("同じ回数の人が多くても10人まで返し、圏外の本人は同じ順位で付く", async () => {
+    for (let n = 1; n <= 12; n++) {
+      await post({ puzzle: forests[1], player: player(n), name: `猫${n}`, seconds: 8 });
+    }
+    const entries = (await read(`records?puzzle=${forests[1]}`, 12)) as { myRank?: number }[];
+    expect(entries).toHaveLength(11);
+    expect(entries[10]).toEqual({ name: "猫12", seconds: 8, myRank: 1 });
+  });
+
+  it("ありえない回数は断る", async () => {
+    const send = async (seconds: number) =>
+      (await post({ ...record, puzzle: forests[2], seconds })).status;
+    expect(await send(2)).toBe(400);
+    expect(await send(145)).toBe(400);
+    expect(await send(3)).toBe(200);
   });
 });
 

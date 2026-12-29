@@ -1,10 +1,16 @@
 ---
 import { NAME_MAX } from "../lib/record";
+
+interface Props {
+  /** 順位で比べるもの */
+  unit?: string;
+}
+const { unit = "時間" } = Astro.props;
 ---
 
 <section class="ranking" aria-labelledby="ranking-title">
   <h2 id="ranking-title">1問目の順位</h2>
-  <p class="note">初めて解いたときの時間です</p>
+  <p class="note">初めて解いたときの{unit}です</p>
   <ol id="ranking"></ol>
   <p id="ranking-note" role="status">読み込み中</p>
   <p id="player" hidden>
@@ -18,7 +24,7 @@ import { NAME_MAX } from "../lib/record";
       <button type="submit">載せる</button>
     </div>
     <p id="name-note" class="note">
-      {NAME_MAX}文字まで。誰でも見られるので、本名は入れないでください。もう解いた問題の時間も載ります。
+      {NAME_MAX}文字まで。誰でも見られるので、本名は入れないでください。もう解いた問題の{unit}も載ります。
     </p>
   </form>
 </section>

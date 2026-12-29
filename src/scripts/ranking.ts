@@ -1,10 +1,11 @@
 // 順位表の表示、ニックネームの入力、記録の送信
-import { formatTime, type Progress } from "../lib/progress";
+import type { Progress } from "../lib/progress";
 import {
   PLAYER_HEADER,
   RANKING_SIZE,
   SCORES_SIZE,
   isPlayer,
+  isTied,
   type GameId,
   type RankingEntry,
   type ScoreEntry,
@@ -31,6 +32,8 @@ type Game = {
   current: () => string;
   load: (puzzle: string) => Pick<Progress, "first" | "sent">;
   markSent: (puzzle: string) => void;
+  /** 記録の値を、画面に出す文字にする */
+  format: (value: number) => string;
 };
 
 function playerId(): string | null {
@@ -76,16 +79,17 @@ function noteText(count: number, outside: { myRank?: number } | undefined, value
   return outside ? `あなたは${outside.myRank}位（${value}）` : "";
 }
 
-function showEntries(entries: RankingEntry[]) {
+function showEntries(entries: RankingEntry[], { id, format }: Game) {
   list.replaceChildren(
     ...entries
       .slice(0, RANKING_SIZE)
-      .map(({ name, seconds, myRank }, i) =>
-        createItem(i + 1, name, formatTime(seconds), myRank !== undefined),
-      ),
+      .map(({ name, seconds, myRank }, i) => {
+        const place = isTied(id) ? entries.findIndex((entry) => entry.seconds === seconds) : i;
+        return createItem(place + 1, name, format(seconds), myRank !== undefined);
+      }),
   );
   const outside = entries.at(RANKING_SIZE);
-  note.textContent = noteText(entries.length, outside, formatTime(outside?.seconds ?? 0));
+  note.textContent = noteText(entries.length, outside, format(outside?.seconds ?? 0));
 }
 
 /** 総合順位を表示する */
@@ -118,7 +122,7 @@ export function startRanking(game: Game) {
     try {
       const entries = await fetchEntries<RankingEntry>(`${API}?puzzle=${puzzle}`);
       // 待っているあいだに別の問題へ移っていたら、表示しない
-      if (puzzle === game.current()) showEntries(entries);
+      if (puzzle === game.current()) showEntries(entries, game);
     } catch (error) {
       console.error(error);
       if (puzzle === game.current()) note.textContent = "順位を読み込めませんでした";
