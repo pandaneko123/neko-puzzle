@@ -137,7 +137,7 @@ function render() {
   numberSelect.value = String(index);
   element("number-label").textContent = `${index + 1}問目`;
   labelPuzzle(index, progress);
-  element("count").textContent = `${progress.path.length}手 / 最短${countMoves(board)}手`;
+  element("count").textContent = `${progress.path.length}手 / 最短${countMoves(board)}`;
   element("time").textContent = formatTime(progress.seconds);
   world.toggleAttribute("data-solved", progress.solved);
   prevButton.disabled = index === 0;

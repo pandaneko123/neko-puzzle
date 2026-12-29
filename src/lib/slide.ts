@@ -58,11 +58,11 @@ export function findStops(board: string): Map<number, number> {
 /** 最短の手数。解けなければ Infinity */
 export const countMoves = (board: string) => findStops(board).get(goalOf(board)) ?? Infinity;
 
-/** 入門（星0）と星1〜4の、最短の手数の上限 */
-const STAR_LIMITS = [3, 5, 7, 9, 12];
+/** 入門（星0）と星1〜6の、最短の手数の上限 */
+const STAR_LIMITS = [3, 5, 7, 9, 12, 13, 19];
 export const MAX_SLIDE_STARS = STAR_LIMITS.length;
 
-/** 難しさの星（1〜5）。0は入門 */
+/** 難しさの星（1〜7）。0は入門 */
 export function slideStars(moves: number): number {
   const stars = STAR_LIMITS.findIndex((limit) => moves <= limit);
   return stars === -1 ? MAX_SLIDE_STARS : stars;

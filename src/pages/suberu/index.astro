@@ -15,8 +15,8 @@ import { CELL, drawBoard } from "../../lib/slide-art";
 const groups = groupByStars(
   slides.map((board) => ({ size: sizeOf(board), stars: slideStars(countMoves(board)) })),
 );
-// 階ごとの壁紙。入門、星1〜5の順
-const PAPERS = ["#e6f4f9", "#e3f1e6", "#eceafb", "#fdf1d8", "#fce6e3", "#dbeaf2"];
+// 階ごとの壁紙。入門、星1〜7の順
+const PAPERS = ["#e6f4f9", "#e3f1e6", "#eceafb", "#fdf1d8", "#fce6e3", "#dbeaf2", "#f1e4d2", "#e8dff0"];
 
 /** 遊び方の図。猫がすべる道を矢印で示す */
 function drawExample(board: string, path: string) {
@@ -223,6 +223,14 @@ const pad = [
   .rink:focus-visible {
     outline: 3px solid #0b57d0;
     outline-offset: 2px;
+  }
+  /* 星7で100手と1時間を超えても、画面からはみ出さないようにする */
+  @media (max-width: 400px) {
+    .status {
+      gap: 0.35rem;
+      padding-inline: 0;
+      font-size: 0.8125rem;
+    }
   }
   .message {
     margin-top: 0.5rem;

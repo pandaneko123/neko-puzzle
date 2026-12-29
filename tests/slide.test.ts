@@ -49,7 +49,10 @@ it.each([
   [10, 4],
   [12, 4],
   [13, 5],
-  [99, 5],
+  [14, 6],
+  [19, 6],
+  [20, 7],
+  [99, 7],
 ])("最短%i手なら星%i", (moves, stars) => {
   expect(slideStars(moves)).toBe(stars);
 });
@@ -82,18 +85,23 @@ const PUBLISHED = `
   6cff996d d6509b36 2e77ec31 dd34cc11 8f72e258 b9244925
   dae7d225 086b7cce ae94de58 ff6d064a 9ee07eb0 2ea759c6
   517e5fc6 c902f3f3 937905cb d4c3c63d a640b938 4274a71f
+  c94a2850 443bea99 935bb6b6 5508b622 1b3eb836 59fc4c9c
+  b5047062 5986021f 1f910a27 01b64db7 ea1e5335 852f742f
+  bbaf0ef0 e3f7c9f5 a456284a 7610880e ccb67a03 a52f6ce2
+  a84f6e7f 9d2f52e2
 `.trim().split(/\s+/);
 
 describe("収録した問題", () => {
-  it("入門と星1〜5が5問ずつあり、重複せず、やさしい順に並んでいる", () => {
+  it("入門と星1〜5が5問ずつ、星6と星7が10問ずつあり、重複せず、やさしい順に並んでいる", () => {
     const levels = slides.map((text) => ({
       stars: slideStars(countMoves(text)),
       size: sizeOf(text),
     }));
-    for (let stars = 0; stars <= 5; stars++) {
-      expect(levels.filter((level) => level.stars === stars)).toHaveLength(5);
-    }
-    expect(new Set(slides).size).toBe(30);
+    const counts = [0, 1, 2, 3, 4, 5, 6, 7].map(
+      (stars) => levels.filter((level) => level.stars === stars).length,
+    );
+    expect(counts).toEqual([5, 5, 5, 5, 5, 5, 10, 10]);
+    expect(new Set(slides).size).toBe(50);
     expect(levels).toEqual(levels.toSorted((a, b) => a.stars - b.stars || a.size - b.size));
   });
 
