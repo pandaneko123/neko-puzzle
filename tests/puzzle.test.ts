@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import puzzles from "../src/data/puzzles.json";
+import { measureEffort, rate } from "../src/lib/effort";
 import {
   colOf,
   countStars,
@@ -8,7 +9,6 @@ import {
   findClashes,
   findSolutions,
   isSolved,
-  measureEffort,
   rowOf,
   sizeOf,
   solveByLogic,
@@ -101,6 +101,34 @@ describe("難しさの星", () => {
     expect(countStars(effort)).toBe(expected);
   });
 
+  it("仮置きを2か所重ねても解けなければ星7", () => {
+    expect(countStars(Infinity, 80)).toBe(6);
+    expect(countStars(Infinity, Infinity)).toBe(7);
+  });
+
+  // 速く測る処理を、定義どおりに書いたものと比べる
+  it.each([1, 2])("仮置き%iか所までの手間が、定義どおりに数えたものと同じ", (depth) => {
+    const slowEffort = (rooms: string, guesses: number[] = []): number => {
+      const { solved, contradiction, steps, candidates } = solveByLogic(rooms, {
+        basicOnly: true,
+        guesses,
+      });
+      if (solved || contradiction) return steps;
+      if (guesses.length === depth) return Infinity;
+      const efforts = candidates.map((cells) =>
+        cells.reduce(
+          (sum, cell) => (sum === Infinity ? sum : sum + slowEffort(rooms, [...guesses, cell])),
+          0,
+        ),
+      );
+      return (guesses.length > 0 ? steps : 0) + Math.min(...efforts);
+    };
+    // 2か所は時間がかかるので、間引いて比べる
+    for (const rooms of puzzles.filter((_, i) => depth === 1 || i % 12 === 0)) {
+      expect(measureEffort(rooms, depth)).toBe(slowEffort(rooms));
+    }
+  }, 60_000);
+
   it("基本の考え方で解ける問題の手間は、その手数", () => {
     const { solved, steps } = solveByLogic(puzzles[0], { basicOnly: true });
     expect(solved).toBe(true);
@@ -119,9 +147,13 @@ describe("難しさの星", () => {
   });
 
   it("星6は仮置き1か所では解けず、2か所まで重ねれば解ける", () => {
-    const rooms = puzzles[puzzles.length - 1];
+    const rooms = puzzles[64];
     expect(measureEffort(rooms)).toBe(Infinity);
     expect(measureEffort(rooms, 2)).toBeLessThan(Infinity);
+  });
+
+  it("星7は仮置きを2か所重ねても解けない", () => {
+    expect(measureEffort(puzzles[puzzles.length - 1], 2)).toBe(Infinity);
   });
 });
 
@@ -137,15 +169,16 @@ const PUBLISHED = `
   18f31836 16ed71ab 4edd40d7 fb9b9acd f57484fa 9aafe56a
   76001cfe 04ef97de d7d738d8 b381f73a fb349c3d 06ab9005
   55b3e842 77fa779a c7678df1 ee492140 d6fc65c6 88c27e10
-  7a63db33 1c36469e d5172a69 5f46a1aa c21e3a6d
+  7a63db33 1c36469e d5172a69 5f46a1aa c21e3a6d 11b1bb77
+  6131e595 9b9f799e 389080f2 34ee6400
 `.trim().split(/\s+/);
 
 describe("収録した問題", () => {
-  it("入門が5問、星1〜6が10問ずつあり、重複しない", () => {
-    const counts = Array(7).fill(0);
-    for (const rooms of puzzles) counts[countStars(measureEffort(rooms))]++;
-    expect(counts).toEqual([5, 10, 10, 10, 10, 10, 10]);
-    expect(new Set(puzzles).size).toBe(65);
+  it("入門が5問、星1〜6が10問ずつ、星7が5問あり、重複しない", () => {
+    const counts = Array(8).fill(0);
+    for (const rooms of puzzles) counts[rate(rooms).stars]++;
+    expect(counts).toEqual([5, 10, 10, 10, 10, 10, 10, 5]);
+    expect(new Set(puzzles).size).toBe(70);
   });
 
   it("公開した問題が残っていて、1文字も変わっていない", () => {
@@ -155,12 +188,12 @@ describe("収録した問題", () => {
     expect(marks).toEqual(expect.arrayContaining(PUBLISHED));
   });
 
-  it("入門から星6までそろい、やさしい順に並んでいる", () => {
+  it("入門から星7までそろい、やさしい順に並んでいる", () => {
     const levels = puzzles.map((rooms) => ({
-      stars: countStars(measureEffort(rooms)),
+      stars: rate(rooms).stars,
       size: sizeOf(rooms),
     }));
-    expect([...new Set(levels.map(({ stars }) => stars))]).toEqual([0, 1, 2, 3, 4, 5, 6]);
+    expect([...new Set(levels.map(({ stars }) => stars))]).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
     expect(levels).toEqual(levels.toSorted((a, b) => a.stars - b.stars || a.size - b.size));
   });
 

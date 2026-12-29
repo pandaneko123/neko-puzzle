@@ -2,20 +2,21 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import puzzles from "../data/puzzles.json";
 import { FLOORS, FURS } from "../lib/colors";
-import { MAX_SIZE, colOf, countStars, findClashes, measureEffort, rowOf, sizeOf, starLabel } from "../lib/puzzle";
+import { rate } from "../lib/effort";
+import { MAX_SIZE, colOf, findClashes, rowOf, sizeOf, starLabel } from "../lib/puzzle";
 import { NAME_MAX } from "../lib/record";
 
 const options = puzzles.map((rooms, i) => ({
   value: i,
   size: sizeOf(rooms),
-  stars: countStars(measureEffort(rooms)),
+  stars: rate(rooms).stars,
 }));
 const groups = [...new Set(options.map(({ stars }) => stars))].map((stars) => ({
   label: starLabel(stars),
   options: options.filter((option) => option.stars === stars),
 }));
-// 階ごとの壁紙。入門、星1〜6の順
-const PAPERS = ["#fdeecb", "#e4f0dc", "#dcebf6", "#fbe0d8", "#ece2f6", "#fce6ec", "#f1e4d2"];
+// 階ごとの壁紙。入門、星1〜7の順
+const PAPERS = ["#fdeecb", "#e4f0dc", "#dcebf6", "#fbe0d8", "#ece2f6", "#fce6ec", "#f1e4d2", "#d6eeea"];
 
 /** 遊び方の図。けんかの印は、ゲームと同じ判定で付ける */
 function drawExample(rooms: string, cats: number[]) {
@@ -424,6 +425,14 @@ const taps = [
     padding-inline: 0.25rem;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  /* 星7で1時間を超えても、折り返して盤面がずれないようにする */
+  @media (max-width: 400px) {
+    .status {
+      gap: 0.5rem;
+      font-size: 0.875rem;
+    }
   }
   #count {
     margin-left: auto;

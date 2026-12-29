@@ -1,16 +1,11 @@
 // PLAN に足りない問題を作り、src/data/puzzles.json に加えて、やさしい順に並べ直す。
 // 公開した問題は、遊んだ人の記録が使えなくなるので、作り直さない。
+import { execFile } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
-import {
-  MAX_STARS,
-  colOf,
-  countStars,
-  findSolutions,
-  measureEffort,
-  rowOf,
-  sizeOf,
-  solveByLogic,
-} from "../src/lib/puzzle.ts";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
+import { rate } from "../src/lib/effort.ts";
+import { colOf, findSolutions, rowOf, sizeOf, solveByLogic } from "../src/lib/puzzle.ts";
 
 const SEED = 20261227;
 // その大きさと星の問題を、全部で count 問にする。tries は、作り比べていちばん難しいものを選ぶ回数
@@ -31,6 +26,7 @@ const PLAN: { size: number; stars: number; count: number; tries?: number }[] = [
   { size: 10, stars: 5, count: 4 },
   { size: 9, stars: 6, count: 5, tries: 10 },
   { size: 10, stars: 6, count: 5, tries: 10 },
+  { size: 10, stars: 7, count: 5 },
 ];
 
 let size = 0;
@@ -125,56 +121,83 @@ function makeUnique(cats: number[], rooms: number[]): string | null {
   return null;
 }
 
-/** 部屋の境目を少しずつ動かし、手間がかかる方へ育てる。星が goal を超える変え方はしない */
-function harden(start: string, goal: number): string {
-  let best = start;
-  let bestEffort = measureEffort(start);
-  for (let i = 0; i < 800 && countStars(bestEffort) < MAX_STARS; i++) {
-    const rooms = [...best].map(Number);
-    // 1マスだけでは答えが1つのまま動かせないことがあるので、2マスまで同時に動かす
-    for (let count = random() < 0.5 ? 1 : 2; count > 0; count--) {
+/**
+ * 部屋の境目を少しずつ動かし、手間がかかる方へ育てる。星が goal を超える変え方はしない。
+ * patience 回続けて難しくならなければ、あきらめる
+ */
+function harden(start: string, goal: number, patience: number): string {
+  let best = { rooms: start, ...rate(start) };
+  let hardest = best;
+  const isHarder = (a: typeof best, b: typeof best) =>
+    a.stars > b.stars || (a.stars === b.stars && a.effort > b.effort);
+  for (let i = 0; i < patience && !(goal >= 6 && best.stars === goal); i++) {
+    const rooms = [...best.rooms].map(Number);
+    // 1マスだけでは答えが1つのまま動かせないことがあるので、3マスまで同時に動かす
+    for (let count = 1 + Math.floor(random() * 3); count > 0; count--) {
       const cell = Math.floor(random() * rooms.length);
       const from = rooms[cell];
       rooms[cell] = rooms[pick(neighbors(cell))];
       if (!isConnected(rooms, from)) rooms[cell] = from;
     }
-    const next = rooms.join("");
-    if (next === best || !isFair(next)) continue;
-    const effort = measureEffort(next);
-    if (effort < bestEffort || countStars(effort) > goal) continue;
+    const text = rooms.join("");
+    if (text === best.rooms || !hasOneSolution(text)) continue;
+    const next = { rooms: text, ...rate(text) };
+    if (next.stars > goal) continue;
+    if (isHarder(best, next)) {
+      // たまに少しだけやさしい方へも動き、行き止まりから抜ける
+      const isClose = next.stars === best.stars && next.effort >= best.effort * 0.93;
+      if (!isClose || random() >= 0.02) continue;
+    }
+    if (!solveByLogic(text).solved) continue;
     best = next;
-    bestEffort = effort;
+    if (isHarder(best, hardest)) {
+      hardest = best;
+      i = 0;
+    }
   }
-  return best;
+  return hardest.rooms;
 }
 
-/** 答えが1つだけで、論理だけで解ける */
-const isFair = (rooms: string) =>
-  findSolutions(rooms, 2).length === 1 && solveByLogic(rooms).solved;
+const hasOneSolution = (rooms: string) => findSolutions(rooms, 2).length === 1;
 
 function makePuzzle(goal: number): string {
   for (;;) {
     const cats = randomCats();
     const start = makeUnique(cats, growRooms(cats));
-    if (!start || !isFair(start) || countStars(measureEffort(start)) > goal) continue;
-    // 星3までは、そのまま作っても十分に出る
-    const rooms = goal <= 3 ? start : harden(start, goal);
-    if (countStars(measureEffort(rooms)) === goal) return rooms;
+    if (!start || !solveByLogic(start).solved || rate(start).stars > goal) continue;
+    // 星3までは、そのまま作っても十分に出る。星7はなかなか出ないので、長くねばる
+    const rooms = goal <= 3 ? start : harden(start, goal, goal === 7 ? 6000 : 800);
+    if (rate(rooms).stars === goal) return rooms;
   }
 }
 
-/** 並べ替えと難問の比べ合いに使う手間。星6も比べられるよう、仮置きを2か所まで重ねて数える */
-const deepEffort = (rooms: string) => {
-  const effort = measureEffort(rooms);
-  return effort === Infinity ? measureEffort(rooms, 2) : effort;
+// 星7は1問に何分もかかるので、自分自身を同時に動かして作る。引数は、大きさ・星・乱数の種
+if (process.argv.length > 2) {
+  const [side, stars, seed] = process.argv.slice(2).map(Number);
+  size = side;
+  state = seed;
+  process.stdout.write(makePuzzle(stars));
+  process.exit();
+}
+const makeInParallel = async (side: number, stars: number, seed: number) => {
+  const args = [fileURLToPath(import.meta.url), side, stars, seed].map(String);
+  const { stdout } = await promisify(execFile)(process.execPath, args);
+  console.log(`追加 ${side}×${side} 星${stars} 手間${rate(stdout).effort}`);
+  return stdout;
 };
 
 const file = new URL("../src/data/puzzles.json", import.meta.url);
 const puzzles: string[] = JSON.parse(readFileSync(file, "utf8"));
-const starsOf = (rooms: string) => countStars(measureEffort(rooms));
+const hardest: Promise<string>[] = [];
 
 for (const { size: side, stars, count, tries = 1 } of PLAN) {
-  const isSame = (rooms: string) => sizeOf(rooms) === side && starsOf(rooms) === stars;
+  const isSame = (rooms: string) => sizeOf(rooms) === side && rate(rooms).stars === stars;
+  if (stars === 7) {
+    for (let i = puzzles.filter(isSame).length; i < count; i++) {
+      hardest.push(makeInParallel(side, stars, SEED + side * 100 + i));
+    }
+    continue;
+  }
   while (puzzles.filter(isSame).length < count) {
     size = side;
     state = SEED + puzzles.length;
@@ -183,14 +206,16 @@ for (const { size: side, stars, count, tries = 1 } of PLAN) {
       const rooms = makePuzzle(stars);
       if (!puzzles.includes(rooms) && !made.includes(rooms)) made.push(rooms);
     }
-    made.sort((a, b) => deepEffort(b) - deepEffort(a));
+    made.sort((a, b) => rate(b).effort - rate(a).effort);
     puzzles.push(made[0]);
-    console.log(`追加 ${side}×${side} 星${stars} 手間${deepEffort(made[0])}`);
+    console.log(`追加 ${side}×${side} 星${stars} 手間${rate(made[0]).effort}`);
   }
 }
 
+puzzles.push(...(await Promise.all(hardest)));
+
 const sorted = puzzles
-  .map((rooms) => ({ rooms, stars: starsOf(rooms), size: sizeOf(rooms), effort: deepEffort(rooms) }))
+  .map((rooms) => ({ rooms, size: sizeOf(rooms), ...rate(rooms) }))
   .sort((a, b) => a.stars - b.stars || a.size - b.size || a.effort - b.effort)
   .map(({ rooms }) => rooms);
 writeFileSync(file, JSON.stringify(sorted, null, 2) + "\n");
