@@ -6,6 +6,7 @@ import PuzzleBar from "../../components/PuzzleBar.astro";
 import PuzzleList from "../../components/PuzzleList.astro";
 import Ranking from "../../components/Ranking.astro";
 import Scores from "../../components/Scores.astro";
+import SkaterSymbols from "../../components/SkaterSymbols.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import slides from "../../data/slides.json";
 import { colOf, rowOf, sizeOf } from "../../lib/puzzle";
@@ -31,7 +32,7 @@ function drawExample(board: string, path: string) {
   return {
     size: size * CELL,
     art: drawBoard(board),
-    cat: { x: x - 17, y: y - 17 },
+    cat: { href: `#cat-${path[0]}`, x: x - 19, y: y - 19, width: 38, height: 38 },
     line: stops.map((cell) => center(cell).join(" ")).join("L"),
     good: stops.at(-1) === goalOf(board),
   };
@@ -55,6 +56,7 @@ const pad = [
   description={`氷の上をすべって、魚の所で止まるパズル。6×6から10×10まで、全${slides.length}問。`}
 >
   <CatSymbols />
+  <SkaterSymbols />
   <svg width="0" height="0" aria-hidden="true" style="position:absolute">
     <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto">
       <path d="m1 1 7 4-7 4Z" fill="#c4553b"></path>
@@ -116,7 +118,7 @@ const pad = [
           <svg viewBox={`0 0 ${goodExample.size} ${goodExample.size}`} aria-hidden="true" style="--fur:#f4a340">
             <g set:html={goodExample.art} />
             <path class="way" d={`M${goodExample.line}`} marker-end="url(#arrow)"></path>
-            <use href="#cat" {...goodExample.cat} width="34" height="34"></use>
+            <use {...goodExample.cat}></use>
           </svg>
           <div>
             <h3>魚の所で止まればOK！</h3>
@@ -131,7 +133,7 @@ const pad = [
                 <svg viewBox={`0 0 ${size} ${size}`} aria-hidden="true" style="--fur:#f4a340">
                   <g set:html={art} />
                   <path class="way" d={`M${line}`} marker-end="url(#arrow)" />
-                  <use href="#cat" {...cat} width="34" height="34" />
+                  <use {...cat} />
                 </svg>
                 {`${good ? "○" : "✕"} ${label}`}
               </li>
@@ -155,7 +157,7 @@ const pad = [
         <div id="board" class="rink" role="group" tabindex="0">
           <svg aria-hidden="true">
             <g id="tiles"></g>
-            <g id="skater"><use href="#cat" x="3" y="3" width="34" height="34"></use></g>
+            <g id="skater"><use href="#cat-d" x="1" y="1" width="38" height="38"></use></g>
           </svg>
         </div>
         <div id="cover" class="cover" hidden>

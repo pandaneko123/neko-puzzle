@@ -135,6 +135,8 @@ function render() {
   else if (!tiles.hasChildNodes()) tiles.innerHTML = drawBoard(board);
   skater.style.display = visible ? "" : "none";
   if (visible) skater.style.transform = spotOf(catCell());
+  // 最後にすべった向きを向く。すべる前は正面
+  skater.querySelector("use")!.setAttribute("href", `#cat-${progress.path.at(-1) ?? "d"}`);
 
   numberSelect.value = String(index);
   element("number-label").textContent = `${index + 1}問目`;
