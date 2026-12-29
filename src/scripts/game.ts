@@ -35,6 +35,8 @@ const menuButton = element<HTMLButtonElement>("to-menu");
 const board = element("board");
 const cover = element("cover");
 const startButton = element<HTMLButtonElement>("start");
+const clearBand = element("clear");
+const clearNextButton = element<HTMLButtonElement>("clear-next");
 const message = element("message");
 const prevButton = element<HTMLButtonElement>("prev");
 const nextButton = element<HTMLButtonElement>("next");
@@ -154,12 +156,15 @@ function render() {
   prevButton.disabled = index === 0;
   nextButton.disabled = index === puzzles.length - 1;
   nextButton.classList.toggle("ready", progress.solved);
+  clearBand.hidden = !(visible && progress.solved);
+  element("clear-time").textContent = formatTime(progress.seconds);
+  clearNextButton.hidden = nextButton.disabled;
   undoButton.disabled = history.length === 0 || progress.solved;
   resetButton.disabled = progress.paused || progress.cells === emptyCells(rooms.length);
 
   const best = progress.best === null ? "" : `最速 ${formatTime(progress.best)}`;
   const text = progress.solved
-    ? `みんな落ち着きました！ ${best}`
+    ? `クリア！ ${best}`
     : clashing.size > 0
       ? "場所を取り合っている猫がいます"
       : best;
@@ -198,6 +203,7 @@ function open(nextIndex: number) {
   );
 
   const stars = starsOf(index);
+  element("tap-hint").hidden = stars > 0;
   element("stars").textContent =
     `${size}×${size} ${starLabel(stars)}`;
   element("stars").setAttribute(
@@ -293,6 +299,11 @@ function moveTo(nextIndex: number) {
 }
 prevButton.addEventListener("click", () => moveTo(index - 1));
 nextButton.addEventListener("click", () => moveTo(index + 1));
+clearNextButton.addEventListener("click", () => {
+  moveTo(index + 1);
+  // 押したボタンが消えても、キーボードで続けられるようにする
+  if (!cover.hidden) startButton.focus({ preventScroll: true });
+});
 numberSelect.addEventListener("change", () => moveTo(Number(numberSelect.value)));
 
 function showMenu() {

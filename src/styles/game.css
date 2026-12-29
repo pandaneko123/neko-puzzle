@@ -127,6 +127,7 @@
 .actions button,
 .puzzle,
 #start,
+#clear-next,
 .ranking button,
 .ranking input {
   min-width: 2.75rem;
