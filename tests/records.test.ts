@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { unstable_startWorker } from "wrangler";
 import forests from "../src/data/forests.json";
 import puzzles from "../src/data/puzzles.json";
+import retired from "../src/data/retired-puzzles.json";
 import slideData from "../src/data/slides.json";
 import yarns from "../src/data/yarns.json";
 import { cleanName } from "../src/lib/record";
@@ -133,6 +134,12 @@ describe("総合順位", () => {
   it("名前を変えると、総合順位の名前も変わる", async () => {
     await post({ ...tora, puzzle: puzzles[15], name: "しろ" });
     expect((await scores())[0]).toEqual({ name: "しろ", points: 8 });
+  });
+
+  it("一覧から外した問題の記録も、受け付けて点数に入れる", async () => {
+    expect((await post({ ...kuro, puzzle: retired[0] })).status).toBe(200);
+    expect(await ranking(retired[0])).toEqual([{ name: "くろ", seconds: 60 }]);
+    expect(await scores()).toContainEqual({ name: "くろ", points: 2 });
   });
 
   it("上位5人だけを返し、ブラウザごとの番号は含まない", async () => {

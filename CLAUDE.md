@@ -5,7 +5,7 @@
 ## コマンド
 - `pnpm dev`：ビルドして手元で起動する（http://localhost:8787）。画面を直したら起動し直す
 - `pnpm check`：型チェック・ビルド・テストをまとめて行う
-- `pnpm puzzles`：`generate-puzzles.ts` の `PLAN` に足りない分だけ問題を作り、やさしい順に並べ直す。公開した問題は、遊んだ人の記録が使えなくなるので変えない
+- `pnpm puzzles`：`generate-puzzles.ts` の `PLAN` に足りない分だけ問題を作り、やさしい順に並べ直す。`PLAN` にない広さと星の問題は `retired-puzzles.json` へ移す。公開した問題は、遊んだ人の記録が使えなくなるので変えない
 - `pnpm slides`：同じことを、すべる猫の問題で行う（`generate-slides.ts`）
 - `pnpm forests`：森のかくれんぼの森を、足りない分だけ後ろに足す（`generate-forests.ts`）
 - `pnpm yarns`：`pnpm puzzles` と同じことを、毛糸つなぎの問題で行う（`generate-yarns.ts`）
@@ -25,6 +25,7 @@
 - `src/lib/effort.ts`：解くのにかかる手間を測り、難しさの星を決める
 - `src/lib/progress.ts`：途中経過の形と読み込み
 - `src/data/puzzles.json`：問題。手で書き換えない
+- `src/data/retired-puzzles.json`：一覧から外した問題。記録を総合順位に残すために使うので、消さない
 - `scripts/generate-puzzles.ts`：問題を作る
 - `tests/`：テスト。全問題の答えが1つだけかも確かめる
 - `docs/requirements.md`：要件。書かれていない機能は作らない

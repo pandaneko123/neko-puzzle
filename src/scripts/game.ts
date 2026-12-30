@@ -1,4 +1,5 @@
 import puzzles from "../data/puzzles.json";
+import retired from "../data/retired-puzzles.json";
 import { FLOORS, FURS } from "../lib/colors";
 import {
   emptyCells,
@@ -65,7 +66,8 @@ const load = (puzzle: string) => (puzzle === rooms ? progress : readProgress(puz
 const ranking = startRanking({
   id: "neko",
   format: formatTime,
-  puzzles,
+  // 一覧から外した問題を解いて、まだ送っていない記録も送る
+  puzzles: [...puzzles, ...retired],
   current: () => rooms,
   load,
   markSent(puzzle) {

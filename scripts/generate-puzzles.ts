@@ -1,4 +1,5 @@
 // PLAN に足りない問題を作り、src/data/puzzles.json に加えて、やさしい順に並べ直す。
+// PLAN にない大きさと星の問題は、一覧から外して src/data/retired-puzzles.json へ移す。
 // 公開した問題は、遊んだ人の記録が使えなくなるので、作り直さない。
 import { execFile } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -12,19 +13,11 @@ const SEED = 20261227;
 const PLAN: { size: number; stars: number; count: number; tries?: number }[] = [
   { size: 4, stars: 0, count: 2 },
   { size: 5, stars: 0, count: 3 },
-  { size: 7, stars: 2, count: 2 },
-  { size: 9, stars: 2, count: 3 },
-  { size: 10, stars: 2, count: 2 },
-  { size: 7, stars: 3, count: 2 },
-  { size: 9, stars: 3, count: 2 },
-  { size: 10, stars: 3, count: 2 },
-  { size: 7, stars: 4, count: 2 },
-  { size: 9, stars: 4, count: 2 },
-  { size: 10, stars: 4, count: 2 },
-  { size: 8, stars: 5, count: 3 },
-  { size: 9, stars: 5, count: 3 },
-  { size: 10, stars: 5, count: 4 },
-  { size: 9, stars: 6, count: 5, tries: 10 },
+  { size: 6, stars: 1, count: 5 },
+  { size: 7, stars: 2, count: 5 },
+  { size: 8, stars: 3, count: 5 },
+  { size: 8, stars: 4, count: 5 },
+  { size: 9, stars: 5, count: 5 },
   { size: 10, stars: 6, count: 5, tries: 10 },
   { size: 10, stars: 7, count: 5 },
 ];
@@ -187,7 +180,13 @@ const makeInParallel = async (side: number, stars: number, seed: number) => {
 };
 
 const file = new URL("../src/data/puzzles.json", import.meta.url);
-const puzzles: string[] = JSON.parse(readFileSync(file, "utf8"));
+const retiredFile = new URL("../src/data/retired-puzzles.json", import.meta.url);
+const listed: string[] = JSON.parse(readFileSync(file, "utf8"));
+const retired: string[] = JSON.parse(readFileSync(retiredFile, "utf8"));
+const isPlanned = (rooms: string) =>
+  PLAN.some(({ size: side, stars }) => sizeOf(rooms) === side && rate(rooms).stars === stars);
+const puzzles = listed.filter(isPlanned);
+retired.push(...listed.filter((rooms) => !isPlanned(rooms)));
 const hardest: Promise<string>[] = [];
 
 for (const { size: side, stars, count, tries = 1 } of PLAN) {
@@ -200,11 +199,11 @@ for (const { size: side, stars, count, tries = 1 } of PLAN) {
   }
   while (puzzles.filter(isSame).length < count) {
     size = side;
-    state = SEED + puzzles.length;
+    state = SEED + retired.length + puzzles.length;
     const made: string[] = [];
     while (made.length < tries) {
       const rooms = makePuzzle(stars);
-      if (!puzzles.includes(rooms) && !made.includes(rooms)) made.push(rooms);
+      if (![...puzzles, ...retired, ...made].includes(rooms)) made.push(rooms);
     }
     made.sort((a, b) => rate(b).effort - rate(a).effort);
     puzzles.push(made[0]);
@@ -219,4 +218,5 @@ const sorted = puzzles
   .sort((a, b) => a.stars - b.stars || a.size - b.size || a.effort - b.effort)
   .map(({ rooms }) => rooms);
 writeFileSync(file, JSON.stringify(sorted, null, 2) + "\n");
-console.log(`${sorted.length}問`);
+writeFileSync(retiredFile, JSON.stringify(retired, null, 2) + "\n");
+console.log(`${sorted.length}問（外した問題 ${retired.length}問）`);

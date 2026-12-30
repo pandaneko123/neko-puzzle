@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import puzzles from "../src/data/puzzles.json";
+import retired from "../src/data/retired-puzzles.json";
 import { measureEffort, rate } from "../src/lib/effort";
 import {
   colOf,
@@ -13,6 +14,9 @@ import {
   sizeOf,
   solveByLogic,
 } from "../src/lib/puzzle";
+
+/** 一覧から外した問題も含めた、公開した全問題 */
+const published = [...puzzles, ...retired];
 
 // 各行がそのまま1部屋の盤面。部屋のルールは行のルールと同じになる
 const makeStripes = (size: number) =>
@@ -124,7 +128,7 @@ describe("難しさの星", () => {
       return (guesses.length > 0 ? steps : 0) + Math.min(...efforts);
     };
     // 2か所は時間がかかるので、間引いて比べる
-    for (const rooms of puzzles.filter((_, i) => depth === 1 || i % 12 === 0)) {
+    for (const rooms of published.filter((_, i) => depth === 1 || i % 12 === 0)) {
       expect(measureEffort(rooms, depth)).toBe(slowEffort(rooms));
     }
   }, 60_000);
@@ -147,7 +151,7 @@ describe("難しさの星", () => {
   });
 
   it("星6は仮置き1か所では解けず、2か所まで重ねれば解ける", () => {
-    const rooms = puzzles[64];
+    const rooms = puzzles[34];
     expect(measureEffort(rooms)).toBe(Infinity);
     expect(measureEffort(rooms, 2)).toBeLessThan(Infinity);
   });
@@ -171,18 +175,26 @@ const PUBLISHED = `
   55b3e842 77fa779a c7678df1 ee492140 d6fc65c6 88c27e10
   7a63db33 1c36469e d5172a69 5f46a1aa c21e3a6d 11b1bb77
   6131e595 9b9f799e 389080f2 34ee6400
+  83c3321d 4cc403b3 0f536fa2 41540db1 8d8c6438 96f7abe7
+  7ea51d69 ee588cc0 1c4ce7a7 2a13efa4
 `.trim().split(/\s+/);
 
 describe("収録した問題", () => {
-  it("入門が5問、星1〜6が10問ずつ、星7が5問あり、重複しない", () => {
+  it("入門と星1〜7が5問ずつあり、外した問題とも重複しない", () => {
     const counts = Array(8).fill(0);
     for (const rooms of puzzles) counts[rate(rooms).stars]++;
-    expect(counts).toEqual([5, 10, 10, 10, 10, 10, 10, 5]);
-    expect(new Set(puzzles).size).toBe(70);
+    expect(counts).toEqual(Array(8).fill(5));
+    expect(new Set(published).size).toBe(80);
+  });
+
+  it("星が上がるほど、盤面が広くなる", () => {
+    const sizes = Array.from({ length: 8 }, () => new Set<number>());
+    for (const rooms of puzzles) sizes[rate(rooms).stars].add(sizeOf(rooms));
+    expect(sizes.map((set) => [...set])).toEqual([[4, 5], [6], [7], [8], [8], [9], [10], [10]]);
   });
 
   it("公開した問題が残っていて、1文字も変わっていない", () => {
-    const marks = puzzles.map((rooms) =>
+    const marks = published.map((rooms) =>
       createHash("sha256").update(rooms).digest("hex").slice(0, 8),
     );
     expect(marks).toEqual(expect.arrayContaining(PUBLISHED));
@@ -197,7 +209,7 @@ describe("収録した問題", () => {
     expect(levels).toEqual(levels.toSorted((a, b) => a.stars - b.stars || a.size - b.size));
   });
 
-  describe.each(puzzles.map((rooms, i) => [i + 1, rooms] as const))(
+  describe.each(published.map((rooms, i) => [i + 1, rooms] as const))(
     "%i問目",
     (_, rooms) => {
       it("一辺と同じ数の、つながった部屋に分かれている", () => {

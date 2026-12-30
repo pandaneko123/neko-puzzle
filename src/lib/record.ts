@@ -1,13 +1,15 @@
 // 順位表に送る記録の形。画面とサーバーの両方で使う。
 import forests from "../data/forests.json";
 import puzzles from "../data/puzzles.json";
+import retired from "../data/retired-puzzles.json";
 import slides from "../data/slides.json";
 import yarns from "../data/yarns.json";
 import { TAPS_MAX, TAPS_MIN } from "./forest";
 
 /** 順位表のあるゲームと、その問題。順位も総合順位も、ゲームごとに分ける */
 const PUZZLES = {
-  neko: puzzles,
+  // 一覧から外した問題も、外す前に解いた記録を受け付ける
+  neko: [...puzzles, ...retired],
   suberu: slides.map(({ board }) => board),
   mori: forests,
   keito: yarns.map(({ board }) => board),
