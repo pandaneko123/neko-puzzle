@@ -34,6 +34,10 @@ const { title, description } = Astro.props;
       "Hiragino Maru Gothic ProN", "BIZ UDPGothic", system-ui, sans-serif;
     line-height: 1.6;
   }
+  /* LINEの中で開いたとき、画面全体が指に引っぱられて動かないようにする */
+  html {
+    overscroll-behavior: none;
+  }
   * {
     box-sizing: border-box;
   }

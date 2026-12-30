@@ -1,29 +1,5 @@
----
-import type { PuzzleGroup } from "../lib/puzzle-group";
-
-interface Props {
-  groups: PuzzleGroup[];
-}
-const { groups } = Astro.props;
----
-
 <div class="bar">
   <button id="prev" type="button" aria-label="前の問題">‹</button>
-  <div class="number">
-    <span aria-hidden="true"><span id="number-label"></span> ▾</span>
-    <select id="number" aria-label="問題を選ぶ">
-      {
-        groups.map(({ label, options }) => (
-          <optgroup label={label}>
-            {options.map(({ value, size, stars }) => (
-              <option value={value} data-stars={stars}>
-                {`${value + 1}問目 ${size}×${size} ${label}`}
-              </option>
-            ))}
-          </optgroup>
-        ))
-      }
-    </select>
-  </div>
+  <span id="number" class="number"></span>
   <button id="next" type="button" aria-label="次の問題">›</button>
 </div>

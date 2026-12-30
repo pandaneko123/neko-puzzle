@@ -14,8 +14,8 @@ const { groups, papers } = Astro.props;
     <div class="floor" style={`--paper:${papers[i % papers.length]}`}>
       <h3>{label}</h3>
       <div class="puzzles">
-        {options.map(({ value, size }) => (
-          <button class="puzzle" type="button">
+        {options.map(({ value, size, stars }) => (
+          <button class="puzzle" type="button" data-stars={stars}>
             <span class="puzzle-number">{value + 1}</span>
             <span class="puzzle-note">{`${size}×${size}`}</span>
           </button>

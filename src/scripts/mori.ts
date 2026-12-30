@@ -31,7 +31,6 @@ const prevButton = element<HTMLButtonElement>("prev");
 const nextButton = element<HTMLButtonElement>("next");
 const resetButton = element<HTMLButtonElement>("reset");
 const menuButton = element<HTMLButtonElement>("to-menu");
-const numberSelect = element<HTMLSelectElement>("number");
 
 let index = 0;
 let forest = "";
@@ -57,14 +56,12 @@ const ranking = startRanking({
   },
 });
 
-/** 選択欄とメニューで、一度でも見つけ終えた森には✓、途中の森には「途中」を付ける */
+/** メニューで、一度でも見つけ終えた森には✓、途中の森には「途中」を付ける */
 function labelForest(number: number, target: ForestProgress) {
   const { taps, fewest } = target;
   const playing = taps.length > 0 && !isSolved(forests[number], target);
   const state = playing ? "途中" : fewest === null ? "まだ" : formatCount(fewest);
   const text = `${number + 1}問目${fewest === null ? "" : `✓ 最少${formatCount(fewest)}`}${playing ? " 途中" : ""}`;
-  numberSelect.options[number].text = text;
-
   const button = puzzleButtons[number];
   button.setAttribute("aria-label", text);
   button.toggleAttribute("data-paused", playing);
@@ -116,8 +113,7 @@ function render() {
   element("count").textContent = formatCount(progress.taps.length);
   message.textContent = messageText(last === null ? undefined : opened.get(last), hints.length, found.length);
 
-  numberSelect.value = String(index);
-  element("number-label").textContent = `${index + 1}問目`;
+  element("number").textContent = `${index + 1}問目`;
   labelForest(index, progress);
   world.toggleAttribute("data-solved", solved);
   prevButton.disabled = index === 0;
@@ -186,7 +182,6 @@ clearNextButton.addEventListener("click", () => {
   // 押したボタンが消えても、キーボードで続けられるようにする
   cells[focused].focus({ preventScroll: true });
 });
-numberSelect.addEventListener("change", () => moveTo(Number(numberSelect.value)));
 
 resetButton.addEventListener("click", () => {
   progress.taps = [];

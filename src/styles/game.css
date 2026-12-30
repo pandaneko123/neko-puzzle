@@ -1,29 +1,7 @@
 /* ゲームの画面で共通の見た目。盤面と背景は、ゲームごとのページに書く */
-.to-town {
-  position: absolute;
-  top: 0.5rem;
-  right: 0.625rem;
-  display: grid;
-  place-content: center;
-  min-height: 2.75rem;
-  padding-inline: 1rem;
-  border-radius: 2rem;
-  background: #17484e;
-  color: var(--plaster);
-  font-size: 0.875rem;
-  font-weight: 700;
-  text-decoration: none;
-}
-.to-town:focus-visible {
-  outline: 3px solid #fff;
-  outline-offset: 2px;
-}
 /* 画面の端まで使う */
 .world {
   margin: -1rem;
-}
-.world[data-game] .to-town {
-  display: none;
 }
 .house {
   margin-inline: 0.625rem;
@@ -84,19 +62,11 @@
   font-size: 1.6rem;
   line-height: 1;
 }
-/* 閉じているときは番号だけを見せ、透明にした選択欄を上に重ねる */
 .number {
-  position: relative;
   display: grid;
   place-content: center;
-}
-.number select {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  font: inherit;
-  opacity: 0;
-  cursor: pointer;
+  font-size: 1.2rem;
+  font-weight: 700;
 }
 .status {
   display: flex;
@@ -121,7 +91,6 @@
   min-width: 2.75em;
   text-align: right;
 }
-.number,
 .tabs button,
 .bar button,
 .actions button,
@@ -153,8 +122,7 @@
   box-shadow: none;
 }
 button:focus-visible,
-input:focus-visible,
-.number:has(:focus-visible) {
+input:focus-visible {
   outline: 3px solid #0b57d0;
   outline-offset: 2px;
 }

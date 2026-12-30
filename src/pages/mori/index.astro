@@ -5,6 +5,7 @@ import ClearBand from "../../components/ClearBand.astro";
 import PuzzleBar from "../../components/PuzzleBar.astro";
 import PuzzleList from "../../components/PuzzleList.astro";
 import Ranking from "../../components/Ranking.astro";
+import RoofButtons from "../../components/RoofButtons.astro";
 import Scores from "../../components/Scores.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import forests from "../../data/forests.json";
@@ -58,7 +59,7 @@ const example = Array.from({ length: EXAMPLE_SIZE ** 2 }, (_, cell) => {
         <path d="M0 162h390v6H0Z" fill="#2c5230"></path>
       </svg>
       <h1>森のかくれんぼ</h1>
-      <a class="to-town" href="/">町へもどる</a>
+      <RoofButtons />
     </header>
 
     <section id="menu" class="house" aria-label="メニュー">
@@ -100,7 +101,7 @@ const example = Array.from({ length: EXAMPLE_SIZE ** 2 }, (_, cell) => {
     </section>
 
     <section id="game" class="house" aria-label="森" hidden>
-      <PuzzleBar groups={groups} />
+      <PuzzleBar />
       <div class="status">
         <span id="found" class="found" role="img">
           {Array.from({ length: CATS }, () => <svg><use href="#cat" /></svg>)}
@@ -126,7 +127,6 @@ const example = Array.from({ length: EXAMPLE_SIZE ** 2 }, (_, cell) => {
       <p id="message" class="message" role="status"></p>
       <div class="actions">
         <button id="reset" type="button">もう一度遊ぶ</button>
-        <button id="to-menu" type="button">メニューへ</button>
       </div>
 
       <Ranking unit="回数" />
@@ -145,8 +145,9 @@ const example = Array.from({ length: EXAMPLE_SIZE ** 2 }, (_, cell) => {
     --ground: #4f8a4b;
     --ground-edge: #6ba65f;
   }
+  /* 「メニューへ」の下から、はみ出して見えるため */
   .world[data-game] .moon {
-    translate: 0 22px;
+    display: none;
   }
   .forest,
   .example {
@@ -238,7 +239,8 @@ const example = Array.from({ length: EXAMPLE_SIZE ** 2 }, (_, cell) => {
     margin-block: 0.625rem;
   }
   .actions {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 50%;
+    justify-content: center;
   }
   .example {
     grid-template-columns: repeat(5, 1fr);

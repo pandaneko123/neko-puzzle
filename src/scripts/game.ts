@@ -42,7 +42,6 @@ const prevButton = element<HTMLButtonElement>("prev");
 const nextButton = element<HTMLButtonElement>("next");
 const undoButton = element<HTMLButtonElement>("undo");
 const resetButton = element<HTMLButtonElement>("reset");
-const numberSelect = element<HTMLSelectElement>("number");
 const autoCheck = element<HTMLInputElement>("auto-cross");
 // ページにはいちばん大きい盤面の分のマスがある。小さい盤面では、余りを隠す
 const allButtons = [...board.querySelectorAll<HTMLButtonElement>(".cell")];
@@ -76,19 +75,17 @@ const ranking = startRanking({
   },
 });
 
-/** 難しさの星。ページを作るときに数えて、選択欄に入れてある */
-const starsOf = (puzzle: number) => Number(numberSelect.options[puzzle].dataset.stars);
+/** 難しさの星。ページを作るときに数えて、メニューのボタンに入れてある */
+const starsOf = (puzzle: number) => Number(puzzleButtons[puzzle].dataset.stars);
 
 /** 盤面を見せてよいか。スタートの前と中断中は隠す */
 const isVisible = () => progress.started && !progress.paused;
 
-/** 選択欄とメニューで、一度でも解いた問題には✓、中断した問題には「中断」を付ける */
+/** メニューで、一度でも解いた問題には✓、中断した問題には「中断」を付ける */
 function labelPuzzle(puzzle: number, { best, paused }: Progress) {
   const side = sizeOf(puzzles[puzzle]);
   const check = best === null ? "" : "✓";
   const text = `${puzzle + 1}問目${check} ${side}×${side} ${starLabel(starsOf(puzzle))}${paused ? " 中断" : ""}`;
-  numberSelect.options[puzzle].text = text;
-
   const button = puzzleButtons[puzzle];
   button.setAttribute("aria-label", text);
   button.toggleAttribute("data-paused", paused);
@@ -146,8 +143,7 @@ function render() {
     );
   });
 
-  numberSelect.value = String(index);
-  element("number-label").textContent = `${index + 1}問目`;
+  element("number").textContent = `${index + 1}問目`;
   labelPuzzle(index, progress);
   element("count").textContent = `${cats.length}/${size}匹`;
   element("time").textContent = formatTime(progress.seconds);
@@ -304,7 +300,6 @@ clearNextButton.addEventListener("click", () => {
   // 押したボタンが消えても、キーボードで続けられるようにする
   if (!cover.hidden) startButton.focus({ preventScroll: true });
 });
-numberSelect.addEventListener("change", () => moveTo(Number(numberSelect.value)));
 
 function showMenu() {
   pause();
@@ -316,6 +311,7 @@ function showMenu() {
   void ranking.showScores();
 }
 menuButton.addEventListener("click", showMenu);
+element("pause").addEventListener("click", showMenu);
 
 tabs.forEach((tab) => {
   tab.addEventListener("click", () => {

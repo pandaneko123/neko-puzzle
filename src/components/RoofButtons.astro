@@ -1,0 +1,35 @@
+{/* 問題の画面でだけ「メニューへ」を出す */}
+<button id="to-menu" class="roof-button" type="button">メニューへ</button>
+<a class="roof-button" href="/">町へもどる</a>
+
+<style>
+  .roof-button {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.625rem;
+    display: grid;
+    place-content: center;
+    min-height: 2.75rem;
+    padding-inline: 0.875rem;
+    border: 2px solid var(--wall);
+    border-radius: 2rem;
+    background: #fff6e6;
+    color: var(--wall);
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  #to-menu {
+    right: auto;
+    left: 0.625rem;
+  }
+  :global(.world:not([data-game])) #to-menu {
+    display: none;
+  }
+  .roof-button:focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: 2px;
+  }
+</style>

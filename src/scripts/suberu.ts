@@ -44,10 +44,8 @@ const clearNextButton = element<HTMLButtonElement>("clear-next");
 const message = element("message");
 const prevButton = element<HTMLButtonElement>("prev");
 const nextButton = element<HTMLButtonElement>("next");
-const undoButton = element<HTMLButtonElement>("undo");
 const resetButton = element<HTMLButtonElement>("reset");
-const numberSelect = element<HTMLSelectElement>("number");
-const padButtons = [...element("pad").querySelectorAll<HTMLButtonElement>("button")];
+const padButtons = [...element("pad").querySelectorAll<HTMLButtonElement>("[data-direction]")];
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
 let index = 0;
@@ -81,13 +79,11 @@ const isVisible = () => progress.started && !progress.paused;
 const isPlaying = () => isVisible() && !progress.solved;
 const catCell = () => follow(board, progress.path)!;
 
-/** 選択欄とメニューで、一度でも解いた問題には✓、中断した問題には「中断」を付ける */
+/** メニューで、一度でも解いた問題には✓、中断した問題には「中断」を付ける */
 function labelPuzzle(puzzle: number, { best, paused }: SlideProgress) {
   const side = sizeOf(slides[puzzle]);
   const stars = starLabel(slideStars(countMoves(slides[puzzle])));
   const text = `${puzzle + 1}問目${best === null ? "" : "✓"} ${side}×${side} ${stars}${paused ? " 中断" : ""}`;
-  numberSelect.options[puzzle].text = text;
-
   const button = puzzleButtons[puzzle];
   button.setAttribute("aria-label", text);
   button.toggleAttribute("data-paused", paused);
@@ -139,8 +135,7 @@ function render() {
   // 最後にすべった向きを向く。すべる前は正面
   skater.querySelector("use")!.setAttribute("href", `#cat-${progress.path.at(-1) ?? "d"}`);
 
-  numberSelect.value = String(index);
-  element("number-label").textContent = `${index + 1}問目`;
+  element("number").textContent = `${index + 1}問目`;
   labelPuzzle(index, progress);
   element("count").textContent = `${progress.path.length}手 / 最短${countMoves(board)}`;
   element("time").textContent = formatTime(progress.seconds);
@@ -152,7 +147,6 @@ function render() {
   element("clear-time").textContent = formatTime(progress.seconds);
   clearNextButton.hidden = nextButton.disabled;
   for (const button of padButtons) button.disabled = !isPlaying();
-  undoButton.disabled = !isPlaying() || progress.path === "";
   resetButton.disabled = progress.paused || progress.path === "";
   setText(message, messageText());
   setText(element("place"), describePlace());
@@ -226,8 +220,8 @@ document.addEventListener("keydown", (event) => {
   const direction = KEYS[event.key];
   if (!direction || game.hidden || !isPlaying()) return;
   if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
-  // 問題の選択欄と名前の入力欄では、矢印キーを本来の動きのままにする
-  if ((event.target as Element).matches("select, input")) return;
+  // 名前の入力欄では、矢印キーを本来の動きのままにする
+  if ((event.target as Element).matches("input")) return;
   event.preventDefault();
   move(direction);
 });
@@ -261,14 +255,6 @@ startButton.addEventListener("click", () => {
   rink.focus({ preventScroll: true });
 });
 
-undoButton.addEventListener("click", () => {
-  motion?.finish();
-  progress.path = progress.path.slice(0, -1);
-  missed = false;
-  save();
-  render();
-});
-
 resetButton.addEventListener("click", () => {
   motion?.finish();
   missed = false;
@@ -295,9 +281,8 @@ clearNextButton.addEventListener("click", () => {
   // 押したボタンが消えても、キーボードで続けられるようにする
   if (!cover.hidden) startButton.focus({ preventScroll: true });
 });
-numberSelect.addEventListener("change", () => moveTo(Number(numberSelect.value)));
 
-menuButton.addEventListener("click", () => {
+function showMenu() {
   pause();
   game.hidden = true;
   world.removeAttribute("data-game");
@@ -305,7 +290,9 @@ menuButton.addEventListener("click", () => {
   scrollTo(0, 0);
   puzzleButtons[index].focus({ preventScroll: true });
   void ranking.showScores();
-});
+}
+menuButton.addEventListener("click", showMenu);
+element("pause").addEventListener("click", showMenu);
 
 for (const tab of tabs) {
   tab.addEventListener("click", () => {
