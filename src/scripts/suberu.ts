@@ -28,6 +28,10 @@ const KEYS: Record<string, Direction> = {
 const STUCK_MOVES = 5;
 /** 指がこれだけ動いたら、はらったとみなす（px） */
 const SWIPE = 24;
+/** 止まった猫が、最初の1マスをすべる時間（ms）。同じ割合で速くなるので、nマスなら√n倍 */
+const FIRST_CELL = 160;
+/** 進んだ割合が時間の2乗になる曲線（加速度が一定） */
+const ACCELERATE = "cubic-bezier(.3333, 0, .6667, .3333)";
 
 const element = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const world = element("world");
@@ -143,7 +147,8 @@ function showHoles(holes: readonly number[], cells: number[], time: number) {
   for (const tile of tiles.querySelectorAll<SVGGElement>("[data-crack]")) {
     const cell = Number(tile.dataset.crack);
     tile.toggleAttribute("data-broken", holes.includes(cell));
-    const passed = (cells.indexOf(cell) + 1) / cells.length || 0;
+    // だんだん速くなるので、着く時間は進んだ割合の平方根になる
+    const passed = Math.sqrt((cells.indexOf(cell) + 1) / cells.length || 0);
     tile.style.setProperty("--wait", `${Math.round(passed * time)}ms`);
   }
 }
@@ -204,14 +209,14 @@ function move(direction: Direction) {
     progress.first ??= progress.seconds;
   }
   save();
-  const time = calm.matches ? 0 : 90 + cells.length * 35;
+  const time = calm.matches ? 0 : FIRST_CELL * Math.sqrt(cells.length);
   render(cells, time);
   // 続けて動かしたときは、前の動きを終わらせてから次を見せる
   motion?.finish();
   if (time > 0) {
     motion = skater.animate([{ transform: spotOf(from.cell) }, { transform: spotOf(cells.at(-1)!) }], {
       duration: time,
-      easing: "cubic-bezier(.3, .1, .4, 1)",
+      easing: ACCELERATE,
     });
   }
   if (progress.solved && !progress.sent) void ranking.sendAndShow();
