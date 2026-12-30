@@ -55,12 +55,21 @@ document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") zoomOut();
 });
 
+/** 名前がある人には、道の真ん中に、その人の猫と名前を出す */
+function showPlayer() {
+  const name = readName();
+  scene.toggleAttribute("data-named", name !== null);
+  document.querySelector("#player-name")!.textContent = name;
+}
+
 // 名前がまだない人にだけ欄を出す。ゲームで名前を入れて戻ってきたときも、見直す
 addEventListener("pageshow", () => {
   entry.hidden = readName() !== null;
+  showPlayer();
 });
 setUpNameForm(form, note, () => {
   form.hidden = true;
+  showPlayer();
   note.textContent = "登録しました。問題を解くと載ります";
   // 押したボタンが消えても、キーボードで続けられるようにする
   note.focus({ preventScroll: true });

@@ -2,7 +2,7 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { games, type Plot } from "../lib/games";
 import { NAME_MAX } from "../lib/record";
-import { centerOf, drawBack, drawFront, outlineOf, plots } from "../lib/town";
+import { centerOf, drawBack, drawFront, drawPlayer, outlineOf, playerSpot, plots } from "../lib/town";
 
 const spots = (Object.keys(plots) as Plot[]).map((plot) => ({
   plot,
@@ -24,7 +24,7 @@ const labels = games.map(({ name, plot }) => {
     <div id="scene" class="scene">
       <div class="title">
         <h1>ねこの遊び場</h1>
-        <p>行きたい建物を選んでね</p>
+        <p>ゲームを選ぼう</p>
       </div>
       <div id="map">
         <svg viewBox="0 0 360 550">
@@ -66,6 +66,8 @@ const labels = games.map(({ name, plot }) => {
                 ),
               )
             }
+            {/* 名前を登録した人にだけ見せる */}
+            <g class="player" aria-hidden="true" set:html={drawPlayer()} />
             <g aria-hidden="true" set:html={drawFront()} />
             {/* 名札は、手前の池や木に隠れないよう最後に描く */}
             {
@@ -76,6 +78,7 @@ const labels = games.map(({ name, plot }) => {
                 </g>
               ))
             }
+            <text id="player-name" class="player" aria-hidden="true" x={playerSpot[0]} y={playerSpot[1] + 11} text-anchor="middle"></text>
           </g>
         </svg>
       </div>
@@ -180,10 +183,11 @@ const labels = games.map(({ name, plot }) => {
     transition: transform 0.8s cubic-bezier(0.5, 0, 0.2, 1);
   }
   .title,
-  .label {
+  .label,
+  #player-name {
     transition: opacity 0.3s;
   }
-  .scene:global([data-zoomed]) :is(.title, .label) {
+  .scene:global([data-zoomed]) :is(.title, .label, #player-name) {
     opacity: 0;
   }
   .title {
@@ -224,6 +228,21 @@ const labels = games.map(({ name, plot }) => {
   .label text {
     fill: #fff9ee;
     font-size: 13px;
+    font-weight: 700;
+  }
+  .scene:not(:global([data-named])) .player {
+    display: none;
+  }
+  #player-name {
+    fill: var(--wall);
+    /* 道や芝生の上でも読めるよう、ふちを付ける */
+    stroke: #fff9ee;
+    stroke-width: 3px;
+    stroke-linejoin: round;
+    paint-order: stroke;
+    /* 長い名前が建物にかかっても、建物を押せるようにする */
+    pointer-events: none;
+    font-size: 10px;
     font-weight: 700;
   }
   #island :global(.skater) {
@@ -306,6 +325,7 @@ const labels = games.map(({ name, plot }) => {
     #island,
     .title,
     .label,
+    #player-name,
     .entry,
     .scene:global([data-zoomed]) .panel {
       transition: none;

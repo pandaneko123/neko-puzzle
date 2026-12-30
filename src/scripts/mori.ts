@@ -229,6 +229,12 @@ puzzleButtons.forEach((button, number) => {
   });
 });
 
+// 遊び方を読んだら、すぐ1問目を遊べるようにする。メニューへ戻ったときは「問題」を見せる
+element("first").addEventListener("click", () => {
+  tabs[1].click();
+  puzzleButtons[0].click();
+});
+
 forests.forEach((target, number) => labelForest(number, load(target)));
 open(Math.max(0, forests.indexOf(read(CURRENT_KEY) ?? "")));
 void ranking.sendAndShow();

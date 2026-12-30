@@ -127,6 +127,7 @@
 .actions button,
 .puzzle,
 #start,
+#first,
 #clear-next,
 .ranking button,
 .ranking input {
@@ -306,6 +307,14 @@ h3 {
   background: var(--accent);
   color: var(--wall);
   font-size: 1.4rem;
+}
+#first {
+  display: block;
+  min-height: 3.25rem;
+  margin: 1.25rem auto 0.5rem;
+  padding-inline: 2rem;
+  background: var(--accent);
+  font-size: 1.1rem;
 }
 /* 解けたとき、盤面に重ねる帯 */
 .clear:not([hidden]) {

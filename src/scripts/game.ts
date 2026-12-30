@@ -119,10 +119,9 @@ function drawRooms() {
 const findCats = () =>
   [...progress.cells].flatMap((mark, cell) => (mark === "2" ? [cell] : []));
 
-/** 画面に出すマスの状態。自動の✕は保存せず、猫の場所から毎回決める。解けたあとは付けない */
+/** 画面に出すマスの状態。自動の✕は保存せず、猫の場所から毎回決める */
 function shownMarks(): number[] {
-  const crosses =
-    autoCheck.checked && !progress.solved ? findAutoCrosses(size, findCats()) : new Set<number>();
+  const crosses = autoCheck.checked ? findAutoCrosses(size, findCats()) : new Set<number>();
   return [...progress.cells].map((mark, cell) => (crosses.has(cell) ? 1 : Number(mark)));
 }
 
@@ -341,6 +340,12 @@ puzzleButtons.forEach((button, puzzle) => {
     moveTo(puzzle);
     (cover.hidden ? menuButton : startButton).focus({ preventScroll: true });
   });
+});
+
+// 遊び方を読んだら、すぐ1問目を遊べるようにする。メニューへ戻ったときは「問題」を見せる
+element("first").addEventListener("click", () => {
+  tabs[1].click();
+  puzzleButtons[0].click();
 });
 
 // スタートを押したときから数え始め、中断中と、ほかのタブを見ているあいだは止める

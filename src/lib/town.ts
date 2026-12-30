@@ -243,9 +243,13 @@ export function drawBack(): string {
   );
 }
 
-/** 建物より手前にあるもの */
-export const drawFront = () =>
-  cat([0.02, 0.06], 17, "#fff") + drawPond() + lamp(0.62, 0.15);
+/** 遊ぶ人の猫。道の真ん中に立つ */
+const PLAYER: Point = [0.02, 0.06];
+export const playerSpot = toScreen(PLAYER);
+export const drawPlayer = () => cat(PLAYER, 17, "#fff");
+
+/** 建物と、遊ぶ人の猫より手前にあるもの */
+export const drawFront = () => drawPond() + lamp(0.62, 0.15);
 
 // 奥にあるものから順に描く
 export const plots: Record<Plot, { draw: () => string; center: Point }> = {

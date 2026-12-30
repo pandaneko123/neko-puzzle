@@ -332,6 +332,12 @@ puzzleButtons.forEach((button, puzzle) => {
   });
 });
 
+// 遊び方を読んだら、すぐ1問目を遊べるようにする。メニューへ戻ったときは「問題」を見せる
+element("first").addEventListener("click", () => {
+  tabs[1].click();
+  puzzleButtons[0].click();
+});
+
 // スタートを押したときから数え始め、中断中と、ほかのタブを見ているあいだは止める
 setInterval(() => {
   if (!isPlaying() || document.hidden) return;
