@@ -308,7 +308,6 @@ export function drawBack(): string {
 
 /** 遊ぶ人の猫。道の真ん中に立つ */
 const PLAYER: Point = [0.02, 0.06];
-export const playerSpot = toScreen(PLAYER);
 export const drawPlayer = () => cat(PLAYER, 17, "#fff");
 
 /** 遊ぶ人の猫より手前にあるもの */
