@@ -37,8 +37,15 @@ const FISH =
   `<g fill="#f2b632" stroke="${INK}" stroke-width="1.600" stroke-linejoin="round"><path d="m26 20 8-6v12Z"/><ellipse cx="18" cy="20" rx="11" ry="7"/></g>` +
   `<circle cx="12" cy="18.500" r="1.500" fill="${INK}"/>`;
 
-/** stars は難しさの星（0は入門） */
-export function drawBoard(board: string, stars: number): string {
+/** ひびの入った氷。色だけでなく、ひびの線でも見分けられるようにする */
+const THIN =
+  `<g class="thin"><path d="M0 0h40v40H0z" fill="#f1fafd"/><path d="M20 19 12 9 13 2M20 19l11-7 7 1M20 19l4 11-3 8M20 19 9 24 2 22M12 9 5 8M31 12l1-8M24 30l9 4M9 24l-3 9" fill="none" stroke="#3f7f99" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+const HOLE =
+  `<g class="hole"><path d="M0 0h40v40H0z" fill="#eef8fb"/><path d="M5 8l8-4 7 3 9-4 7 7-2 9 3 8-6 9-9-2-8 3-9-5 1-8-3-7Z" fill="#1f5f7d" stroke="#8cc3d6" stroke-width="2" stroke-linejoin="round"/>` +
+  `<path d="M12 17q4-3 8 0t8 0M14 26q3-3 6 0t6 0" fill="none" stroke="#6fb0c8" stroke-width="2" stroke-linecap="round"/></g>`;
+
+/** stars は難しさの星（0は入門）。ひびの氷には穴の絵も重ねておき、割れたら data-broken で切り替える */
+export function drawBoard(board: string, stars: number, holes: readonly number[] = []): string {
   const size = sizeOf(board);
   const obstacle = obstacleOf(stars);
   return [...board]
@@ -46,8 +53,9 @@ export function drawBoard(board: string, stars: number): string {
       const [row, col] = [rowOf(cell, size), colOf(cell, size)];
       const ice = `<path d="M0 0h40v40H0z" fill="${(row + col) % 2 ? "#c2e4f0" : "#d3edf6"}"/>`;
       const shine = (row * 3 + col * 5) % 7 === 0 ? `<path d="m9 17 8-8M13 21l5-5" stroke="#fff" stroke-width="2" stroke-linecap="round"/>` : "";
-      const item = mark === "x" ? obstacle : mark === "f" ? FISH : shine;
-      return `<g transform="translate(${col * CELL} ${row * CELL})">${ice}${item}</g>`;
+      const item = mark === "x" ? obstacle : mark === "f" ? FISH : mark === "t" ? HOLE + THIN : shine;
+      const crack = mark === "t" ? ` data-crack="${cell}"${holes.includes(cell) ? " data-broken" : ""}` : "";
+      return `<g${crack} transform="translate(${col * CELL} ${row * CELL})">${ice}${item}</g>`;
     })
     .join("");
 }

@@ -2,9 +2,11 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { unstable_startWorker } from "wrangler";
 import forests from "../src/data/forests.json";
 import puzzles from "../src/data/puzzles.json";
-import slides from "../src/data/slides.json";
+import slideData from "../src/data/slides.json";
 import yarns from "../src/data/yarns.json";
 import { cleanName } from "../src/lib/record";
+
+const slides = slideData.map(({ board }) => board);
 
 // 本番と同じWorkerを手元で動かして、外から呼び出す
 let worker: Awaited<ReturnType<typeof unstable_startWorker>>;

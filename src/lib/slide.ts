@@ -1,12 +1,17 @@
-// 「すべる猫」のルール・解く処理。画面には依存しない。
-// 盤面（board）は、左上から右へマスを並べた文字列。. は氷、x は障害物、c は猫の始まり、f は魚。
+// 「すべる猫」のルール。画面には依存しない。
+// 盤面（board）は、左上から右へマスを並べた文字列。
+// . は氷、x は障害物、t はひびの入った氷、c は猫の始まり、f は魚。
 import { colOf, rowOf, sizeOf } from "./puzzle.ts";
 
 export type Direction = "u" | "d" | "l" | "r";
 export const DIRECTIONS: readonly Direction[] = ["u", "d", "l", "r"];
 
-export const startOf = (board: string) => board.indexOf("c");
+/** 猫のマスと、割れて穴になったマス。猫のマスが穴なら、落ちている */
+export type Place = { cell: number; holes: readonly number[] };
+
+export const startOf = (board: string): Place => ({ cell: board.indexOf("c"), holes: [] });
 export const goalOf = (board: string) => board.indexOf("f");
+export const hasFallen = ({ cell, holes }: Place) => holes.includes(cell);
 
 /** となりのマス。壁か障害物があれば null */
 function nextCell(board: string, cell: number, direction: Direction): number | null {
@@ -18,52 +23,45 @@ function nextCell(board: string, cell: number, direction: Direction): number | n
   return board[next] === "x" ? null : next;
 }
 
-/** すべって通るマス。最後が止まるマスで、動けなければ空 */
-export function slide(board: string, from: number, direction: Direction): number[] {
+/** すべって通るマス。最後が止まるマスか、落ちる穴。動けなければ空 */
+export function slide(board: string, { cell, holes }: Place, direction: Direction): number[] {
   const cells: number[] = [];
-  let next = nextCell(board, from, direction);
+  let next = nextCell(board, cell, direction);
   while (next !== null) {
     cells.push(next);
+    if (holes.includes(next)) break;
     next = nextCell(board, next, direction);
   }
   return cells;
 }
 
-/** path の順にすべったあとの猫のマス。動けない向きや、解けたあとの手が混ざっていれば null */
-export function follow(board: string, path: string): number | null {
-  let cell = startOf(board);
+/** 1手すべったあと。猫が離れた、ひびの入った氷は穴になる。動けなければ null */
+export function step(board: string, place: Place, direction: Direction): Place | null {
+  const cells = slide(board, place, direction);
+  if (cells.length === 0) return null;
+  const broken = [place.cell, ...cells.slice(0, -1)].filter((cell) => board[cell] === "t");
+  return { cell: cells.at(-1)!, holes: [...place.holes, ...broken] };
+}
+
+/** path の順にすべったあと。動けない向きや、解けたか落ちたあとの手が混ざっていれば null */
+export function follow(board: string, path: string): Place | null {
+  let place = startOf(board);
   for (const direction of path) {
-    if (cell === goalOf(board) || !DIRECTIONS.includes(direction as Direction)) return null;
-    const stop = slide(board, cell, direction as Direction).at(-1);
-    if (stop === undefined) return null;
-    cell = stop;
+    if (place.cell === goalOf(board) || hasFallen(place)) return null;
+    if (!DIRECTIONS.includes(direction as Direction)) return null;
+    const next = step(board, place, direction as Direction);
+    if (next === null) return null;
+    place = next;
   }
-  return cell;
+  return place;
 }
 
-/** 止まれるマスと、そこまでの最短の手数 */
-export function findStops(board: string): Map<number, number> {
-  const moves = new Map([[startOf(board), 0]]);
-  // 回しているあいだに足したマスも、足した順に回る
-  for (const [cell, count] of moves) {
-    if (cell === goalOf(board)) continue;
-    for (const direction of DIRECTIONS) {
-      const stop = slide(board, cell, direction).at(-1);
-      if (stop !== undefined && !moves.has(stop)) moves.set(stop, count + 1);
-    }
-  }
-  return moves;
-}
-
-/** 最短の手数。解けなければ Infinity */
-export const countMoves = (board: string) => findStops(board).get(goalOf(board)) ?? Infinity;
-
-/** 入門（星0）と星1〜6の、最短の手数の上限 */
-const STAR_LIMITS = [3, 5, 7, 9, 12, 13, 19];
+/** 入門（星0）と星1〜6の、でたらめに動かして解ける割合の下限 */
+const STAR_LIMITS = [0.4, 0.2, 0.1, 0.05, 0.02, 0.008, 0.002];
 export const MAX_SLIDE_STARS = STAR_LIMITS.length;
 
-/** 難しさの星（1〜7）。0は入門 */
-export function slideStars(moves: number): number {
-  const stars = STAR_LIMITS.findIndex((limit) => moves <= limit);
+/** 難しさの星（1〜7）。0は入門。chance は slide-solve.ts の chanceOf の値 */
+export function slideStars(chance: number): number {
+  const stars = STAR_LIMITS.findIndex((limit) => chance >= limit);
   return stars === -1 ? MAX_SLIDE_STARS : stars;
 }

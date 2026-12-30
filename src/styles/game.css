@@ -98,6 +98,7 @@
 #start,
 #first,
 #clear-next,
+#fallen-reset,
 .ranking button,
 .ranking input {
   min-width: 2.75rem;
@@ -309,8 +310,9 @@ h3 {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-/* 続けて押した指で、次の問題へ進んでしまわないよう、少しのあいだ押せなくする */
-#clear-next {
+/* 続けて押した指で、次の問題ややり直しへ進んでしまわないよう、少しのあいだ押せなくする */
+#clear-next,
+#fallen-reset {
   padding-inline: 1.5rem;
   animation: clear-wait 1.2s;
 }

@@ -1,16 +1,17 @@
 // 「すべる猫」の盤面の動き
-import slides from "../data/slides.json";
+import slideData from "../data/slides.json";
 import { formatTime, suspend } from "../lib/progress";
 import { colOf, rowOf, sizeOf, starLabel } from "../lib/puzzle";
 import {
   MAX_SLIDE_STARS,
-  countMoves,
   follow,
   goalOf,
+  hasFallen,
   slide,
   slideStars,
   type Direction,
 } from "../lib/slide";
+import { movesSinceStuck, solve } from "../lib/slide-solve";
 import { CELL, drawBoard } from "../lib/slide-art";
 import { newSlideProgress, parseSlideProgress, type SlideProgress } from "../lib/slide-progress";
 import { startRanking } from "./ranking";
@@ -23,6 +24,8 @@ const KEYS: Record<string, Direction> = {
   ArrowLeft: "l",
   ArrowRight: "r",
 };
+/** もう解けない形になってから、これより多く動かしたら知らせる（手）。すぐだと、答えのヒントになる */
+const STUCK_MOVES = 5;
 /** 指がこれだけ動いたら、はらったとみなす（px） */
 const SWIPE = 24;
 
@@ -40,6 +43,7 @@ const skater = document.querySelector<SVGGElement>("#skater")!;
 const cover = element("cover");
 const startButton = element<HTMLButtonElement>("start");
 const clearBand = element("clear");
+const fallenBand = element("fallen");
 const clearNextButton = element<HTMLButtonElement>("clear-next");
 const message = element("message");
 const prevButton = element<HTMLButtonElement>("prev");
@@ -48,8 +52,13 @@ const resetButton = element<HTMLButtonElement>("reset");
 const padButtons = [...element("pad").querySelectorAll<HTMLButtonElement>("[data-direction]")];
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
+const slides = slideData.map(({ board }) => board);
+const starsOf = (puzzle: number) => slideStars(slideData[puzzle].chance);
+
 let index = 0;
 let board = "";
+/** 開いている問題を解いた結果。最短の手数と、もう解けないかを見るのに使う */
+let solution = solve(slides[0])!;
 let progress = newSlideProgress();
 /** 直前の1手で、魚を通り過ぎたか */
 let missed = false;
@@ -77,12 +86,12 @@ const ranking = startRanking({
 /** 盤面を見せてよいか。スタートの前と中断中は隠す */
 const isVisible = () => progress.started && !progress.paused;
 const isPlaying = () => isVisible() && !progress.solved;
-const catCell = () => follow(board, progress.path)!;
+const place = () => follow(board, progress.path)!;
 
 /** メニューで、一度でも解いた問題には✓、中断した問題には「中断」を付ける */
 function labelPuzzle(puzzle: number, { best, paused }: SlideProgress) {
   const side = sizeOf(slides[puzzle]);
-  const stars = starLabel(slideStars(countMoves(slides[puzzle])));
+  const stars = starLabel(starsOf(puzzle));
   const text = `${puzzle + 1}問目${best === null ? "" : "✓"} ${side}×${side} ${stars}${paused ? " 中断" : ""}`;
   const button = puzzleButtons[puzzle];
   button.setAttribute("aria-label", text);
@@ -97,16 +106,26 @@ const placeName = (cell: number) =>
 /** 画面を見ずに遊ぶ人へ、猫の場所と、それぞれの向きへ何マスすべるかを伝える */
 function describePlace(): string {
   if (!isVisible()) return "";
-  const cat = catCell();
-  const reach = (direction: Direction) => slide(board, cat, direction).length;
-  return `猫は${placeName(cat)}、魚は${placeName(goalOf(board))}。すべるマスの数は、上${reach("u")}、下${reach("d")}、左${reach("l")}、右${reach("r")}`;
+  const now = place();
+  if (hasFallen(now)) return `猫は${placeName(now.cell)}の穴に落ちた`;
+  const reach = (direction: Direction) => {
+    const cells = slide(board, now, direction);
+    if (now.holes.includes(cells.at(-1)!)) return `${cells.length}で穴に落ちる`;
+    const cracks = cells.filter((cell) => board[cell] === "t").length;
+    return `${cells.length}${cracks ? `（ひび${cracks}つ）` : ""}`;
+  };
+  return `猫は${placeName(now.cell)}${board[now.cell] === "t" ? "のひびの上" : ""}、魚は${placeName(goalOf(board))}。すべるマスの数は、上${reach("u")}、下${reach("d")}、左${reach("l")}、右${reach("r")}`;
 }
 
 function messageText(): string {
   const { solved, best, fewest, path } = progress;
   const record = best === null ? "" : `最速 ${formatTime(best)}・最少 ${fewest}手`;
   if (solved) {
-    return `つかまえた！ ${path.length === countMoves(board) ? "最短！ " : ""}${record}`;
+    return `つかまえた！ ${path.length === solution.moves ? "最短！ " : ""}${record}`;
+  }
+  if (hasFallen(place())) return "";
+  if (movesSinceStuck(board, path, solution) > STUCK_MOVES) {
+    return "もう解けない。「はじめから」でやり直そう";
   }
   return missed ? "魚を通り過ぎてしまった" : record;
 }
@@ -119,8 +138,21 @@ function setText(target: HTMLElement, text: string) {
 const spotOf = (cell: number) =>
   `translate(${colOf(cell, sizeOf(board)) * CELL}px, ${rowOf(cell, sizeOf(board)) * CELL}px)`;
 
-function render() {
+/** 割れた氷を穴の絵にする。すべる動き（ms）に合わせ、猫が通ったところから割る */
+function showHoles(holes: readonly number[], cells: number[], time: number) {
+  for (const tile of tiles.querySelectorAll<SVGGElement>("[data-crack]")) {
+    const cell = Number(tile.dataset.crack);
+    tile.toggleAttribute("data-broken", holes.includes(cell));
+    const passed = (cells.indexOf(cell) + 1) / cells.length || 0;
+    tile.style.setProperty("--wait", `${Math.round(passed * time)}ms`);
+  }
+}
+
+/** cells は今すべったマス、time はすべる動きの長さ（ms） */
+function render(cells: number[] = [], time = 0) {
   const visible = isVisible();
+  const now = place();
+  const fallen = hasFallen(now);
   cover.hidden = visible;
   rink.inert = !visible;
   startButton.textContent = progress.paused ? "つづきから" : "スタート";
@@ -129,32 +161,36 @@ function render() {
     : "押すと盤面が見えて、時間が動きます";
   // 隠しているあいだは、問題がわからないよう何も描かない
   if (!visible) tiles.replaceChildren();
-  else if (!tiles.hasChildNodes()) tiles.innerHTML = drawBoard(board, slideStars(countMoves(board)));
+  else if (!tiles.hasChildNodes()) tiles.innerHTML = drawBoard(board, starsOf(index));
+  showHoles(now.holes, cells, time);
   skater.style.display = visible ? "" : "none";
-  if (visible) skater.style.transform = spotOf(catCell());
+  if (visible) skater.style.transform = spotOf(now.cell);
+  skater.toggleAttribute("data-fallen", fallen);
+  skater.style.setProperty("--wait", `${time}ms`);
   // 最後にすべった向きを向く。すべる前は正面
   skater.querySelector("use")!.setAttribute("href", `#cat-${progress.path.at(-1) ?? "d"}`);
 
   element("number").textContent = `${index + 1}問目`;
   labelPuzzle(index, progress);
-  element("count").textContent = `${progress.path.length}手 / 最短${countMoves(board)}`;
+  element("count").textContent = `${progress.path.length}手 / 最短${solution.moves}`;
   element("time").textContent = formatTime(progress.seconds);
   world.toggleAttribute("data-solved", progress.solved);
   prevButton.disabled = index === 0;
   nextButton.disabled = index === slides.length - 1;
   nextButton.classList.toggle("ready", progress.solved);
   clearBand.hidden = !(visible && progress.solved);
+  fallenBand.hidden = !(visible && fallen);
   element("clear-time").textContent = formatTime(progress.seconds);
   clearNextButton.hidden = nextButton.disabled;
-  for (const button of padButtons) button.disabled = !isPlaying();
+  for (const button of padButtons) button.disabled = !isPlaying() || fallen;
   resetButton.disabled = progress.paused || progress.path === "";
   setText(message, messageText());
   setText(element("place"), describePlace());
 }
 
 function move(direction: Direction) {
-  if (!isPlaying()) return;
-  const from = catCell();
+  const from = place();
+  if (!isPlaying() || hasFallen(from)) return;
   const cells = slide(board, from, direction);
   if (cells.length === 0) return;
 
@@ -168,12 +204,13 @@ function move(direction: Direction) {
     progress.first ??= progress.seconds;
   }
   save();
-  render();
+  const time = calm.matches ? 0 : 90 + cells.length * 35;
+  render(cells, time);
   // 続けて動かしたときは、前の動きを終わらせてから次を見せる
   motion?.finish();
-  if (!calm.matches) {
-    motion = skater.animate([{ transform: spotOf(from) }, { transform: spotOf(cells.at(-1)!) }], {
-      duration: 90 + cells.length * 35,
+  if (time > 0) {
+    motion = skater.animate([{ transform: spotOf(from.cell) }, { transform: spotOf(cells.at(-1)!) }], {
+      duration: time,
       easing: "cubic-bezier(.3, .1, .4, 1)",
     });
   }
@@ -194,6 +231,7 @@ function open(nextIndex: number) {
   motion?.finish();
   index = nextIndex;
   board = slides[index];
+  solution = solve(board)!;
   progress = readProgress(board);
   missed = false;
   // 番号は問題を足すと変わるので、盤面で覚える
@@ -203,7 +241,7 @@ function open(nextIndex: number) {
   picture.setAttribute("viewBox", `0 0 ${size * CELL} ${size * CELL}`);
   tiles.replaceChildren();
   rink.setAttribute("aria-label", `${size}行${size}列の氷。矢印キーで猫がすべる`);
-  const stars = slideStars(countMoves(board));
+  const stars = starsOf(index);
   element("stars").textContent = `${size}×${size} ${starLabel(stars)}`;
   element("stars").setAttribute(
     "aria-label",
@@ -252,6 +290,12 @@ startButton.addEventListener("click", () => {
   progress.paused = false;
   save();
   render();
+  rink.focus({ preventScroll: true });
+});
+
+element("fallen-reset").addEventListener("click", () => {
+  resetButton.click();
+  // 押したボタンが消えても、キーボードで続けられるようにする
   rink.focus({ preventScroll: true });
 });
 

@@ -8,7 +8,7 @@ import { TAPS_MAX, TAPS_MIN } from "./forest";
 /** 順位表のあるゲームと、その問題。順位も総合順位も、ゲームごとに分ける */
 const PUZZLES = {
   neko: puzzles,
-  suberu: slides,
+  suberu: slides.map(({ board }) => board),
   mori: forests,
   keito: yarns.map(({ board }) => board),
 };

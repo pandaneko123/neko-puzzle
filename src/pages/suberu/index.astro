@@ -12,30 +12,32 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
 import slides from "../../data/slides.json";
 import { colOf, rowOf, sizeOf } from "../../lib/puzzle";
 import { groupByStars } from "../../lib/puzzle-group";
-import { countMoves, follow, goalOf, slideStars, startOf } from "../../lib/slide";
+import { follow, goalOf, hasFallen, slideStars } from "../../lib/slide";
 import { CELL, drawBoard } from "../../lib/slide-art";
 
 const groups = groupByStars(
-  slides.map((board) => ({ size: sizeOf(board), stars: slideStars(countMoves(board)) })),
+  slides.map(({ board, chance }) => ({ size: sizeOf(board), stars: slideStars(chance) })),
 );
 // 階ごとの壁紙。入門、星1〜7の順
 const PAPERS = ["#e6f4f9", "#e3f1e6", "#eceafb", "#fdf1d8", "#fce6e3", "#dbeaf2", "#f1e4d2", "#e8dff0"];
 
-/** 遊び方の図。猫がすべる道を矢印で示す */
-function drawExample(board: string, path: string) {
+/** 遊び方の図。path の from 手目からあとに、猫がすべる道を矢印で示す */
+function drawExample(board: string, path: string, from = 0) {
   const size = sizeOf(board);
   const center = (cell: number): [number, number] => [
     (colOf(cell, size) + 0.5) * CELL,
     (rowOf(cell, size) + 0.5) * CELL,
   ];
-  const stops = Array.from({ length: path.length + 1 }, (_, i) => follow(board, path.slice(0, i))!);
-  const [x, y] = center(startOf(board));
+  const places = Array.from({ length: path.length + 1 }, (_, i) => follow(board, path.slice(0, i))!);
+  const stops = places.slice(from).map(({ cell }) => cell);
+  const [x, y] = center(stops[0]);
+  const last = places.at(-1)!;
   return {
     size: size * CELL,
-    art: drawBoard(board, 0),
-    cat: { href: `#cat-${path[0]}`, x: x - 19, y: y - 19, width: 38, height: 38 },
+    art: drawBoard(board, 0, last.holes),
+    cat: { href: `#cat-${path[from]}`, x: x - 19, y: y - 19, width: 38, height: 38 },
     line: stops.map((cell) => center(cell).join(" ")).join("L"),
-    good: stops.at(-1) === goalOf(board),
+    good: last.cell === goalOf(board) || (goalOf(board) === -1 && !hasFallen(last)),
   };
 }
 const goodExample = drawExample("..fx........c...", "ur");
@@ -43,6 +45,10 @@ const examples = [
   { label: "壁まで止まれない", ...drawExample("...c..x.f", "r") },
   { label: "木で止まる", ...drawExample("...cfx...", "r") },
   { label: "通り過ぎはダメ", ...drawExample("...cf....", "r") },
+];
+const crackExamples = [
+  { label: "通ると割れる", ...drawExample("...ct....", "r") },
+  { label: "穴に落ちたら失敗", ...drawExample("...ct....", "rl", 1) },
 ];
 const pad = [
   { direction: "l", label: "左へ", arrow: "←" },
@@ -54,7 +60,7 @@ const pad = [
 
 <BaseLayout
   title="すべる猫"
-  description={`氷の上をすべって、魚の所で止まるパズル。6×6から10×10まで、全${slides.length}問。`}
+  description={`氷の上をすべって、魚の所で止まるパズル。5×5から8×8まで、全${slides.length}問。`}
 >
   <CatSymbols />
   <SkaterSymbols />
@@ -141,6 +147,22 @@ const pad = [
             ))
           }
         </ul>
+        <h3>ひびの入った氷</h3>
+        <p class="crack-note">一度通ると割れて、穴になる。通る順番を考えよう</p>
+        <ul class="ways cracks">
+          {
+            crackExamples.map(({ label, size, art, cat, line, good }) => (
+              <li>
+                <svg viewBox={`0 0 ${size} ${size}`} aria-hidden="true" style="--fur:#f4a340">
+                  <g set:html={art} />
+                  <path class="way" d={`M${line}`} marker-end="url(#arrow)" />
+                  <use {...cat} />
+                </svg>
+                {`${good ? "○" : "✕"} ${label}`}
+              </li>
+            ))
+          }
+        </ul>
         <h3>動かし方</h3>
         <p>盤面を指ではらうか、下の矢印ボタンを押す。キーボードなら矢印キー</p>
         <button id="first" type="button">1問目を遊ぶ</button>
@@ -167,6 +189,10 @@ const pad = [
           <p id="cover-note">押すと盤面が見えて、時間が動きます</p>
         </div>
         <ClearBand />
+        <div id="fallen" class="clear" role="status" hidden>
+          <p>穴に落ちた！</p>
+          <button id="fallen-reset" type="button">はじめから</button>
+        </div>
       </div>
       <p id="place" class="visually-hidden" role="status"></p>
 
@@ -226,6 +252,39 @@ const pad = [
   .rink:focus-visible {
     outline: 3px solid #0b57d0;
     outline-offset: 2px;
+  }
+  /* 猫がすべり終わるころに、通った氷を割り、猫を穴に落とす。絵はスクリプトで描くので :global が要る */
+  :global([data-crack] .hole),
+  :global([data-broken] .thin) {
+    opacity: 0;
+  }
+  :global([data-broken] .hole) {
+    opacity: 1;
+  }
+  :global([data-broken] > g) {
+    transition: opacity 0s var(--wait, 0ms);
+  }
+  #skater use {
+    transform-box: fill-box;
+    transform-origin: 50% 60%;
+  }
+  #skater[data-fallen] use {
+    rotate: 200deg;
+    scale: 0.1;
+    opacity: 0;
+    transition: 0.4s var(--wait, 0ms) ease-in;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #skater[data-fallen] use {
+      transition: none;
+    }
+  }
+  .ways.cracks {
+    grid-template-columns: repeat(2, 9rem);
+    justify-content: center;
+  }
+  .crack-note {
+    margin-bottom: 0.5rem;
   }
   /* 星7で100手と1時間を超えても、画面からはみ出さないようにする */
   @media (max-width: 400px) {

@@ -15,7 +15,7 @@
 - `src/lib/games.ts`：選ぶ画面に並べるゲーム。森のかくれんぼは町に出さず、`/mori/` でだけ遊べる
 - `src/pages/neko/index.astro`：ねこの場所取りの見た目
 - `src/scripts/game.ts`：ねこの場所取りの盤面の動き。`ranking.ts` は順位表の表示と送信（全ゲーム共通）。`name.ts` はニックネームの保存（町の画面と共通）
-- `src/pages/suberu/index.astro`、`src/scripts/suberu.ts`：すべる猫の見た目と動き。ルールは `src/lib/slide.ts`、盤面の絵は `src/lib/slide-art.ts`、途中経過は `src/lib/slide-progress.ts`、問題は `src/data/slides.json`（手で書き換えない）
+- `src/pages/suberu/index.astro`、`src/scripts/suberu.ts`：すべる猫の見た目と動き。ルールは `src/lib/slide.ts`、最短の手数と難しさは `src/lib/slide-solve.ts`、盤面の絵は `src/lib/slide-art.ts`、途中経過は `src/lib/slide-progress.ts`、問題は `src/data/slides.json`（手で書き換えない）
 - `src/pages/mori/index.astro`、`src/scripts/mori.ts`：森のかくれんぼの見た目と動き。ルールは `src/lib/forest.ts`、途中経過は `src/lib/forest-progress.ts`、森は `src/data/forests.json`（手で書き換えない）。順位は時間ではなく回数で比べ、API と保存では `seconds` に回数を入れる
 - `src/pages/keito/index.astro`、`src/scripts/keito.ts`：毛糸つなぎの見た目と動き。ルールとなぞる処理は `src/lib/yarn.ts`、答えの数と手間は `src/lib/yarn-solve.ts`（問題作りとテスト用）、盤面の絵は `src/lib/yarn-art.ts`、途中経過は `src/lib/yarn-progress.ts`、問題は `src/data/yarns.json`（手で書き換えない）
 - `src/styles/game.css`、`src/components/`：ゲームの画面で共通の見た目と部品。直すと全ゲームに効く

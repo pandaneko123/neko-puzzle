@@ -13,7 +13,7 @@ export const games: Game[] = [
   },
   {
     name: "すべる猫",
-    note: "氷をすべって、魚の所で止まるパズル",
+    note: "割れる氷に気をつけて、魚の所で止まるパズル",
     href: "/suberu/",
     plot: "right",
   },

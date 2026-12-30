@@ -38,14 +38,14 @@ export function parseSlideProgress(text: string | null, board: string): SlidePro
   try {
     const { started, path, seconds, best, fewest, first, sent, paused } = JSON.parse(text ?? "");
     const isRecord = (value: unknown) => value === null || isSeconds(value);
-    const cell = typeof path === "string" ? follow(board, path) : null;
-    if (cell !== null && isSeconds(seconds) && [best, fewest, first].every(isRecord)) {
+    const place = typeof path === "string" ? follow(board, path) : null;
+    if (place !== null && isSeconds(seconds) && [best, fewest, first].every(isRecord)) {
       const progress = {
         started: started === true,
         paused: false,
         path,
         seconds,
-        solved: cell === goalOf(board),
+        solved: place.cell === goalOf(board),
         best,
         fewest,
         first,
