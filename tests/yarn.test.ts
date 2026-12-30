@@ -183,14 +183,20 @@ const PUBLISHED = `
 describe("収録した問題", () => {
   const boards = yarns.map((yarn) => yarn.board);
 
-  it("入門と星1〜7が5問ずつあり、重複せず、やさしい順に並んでいる", () => {
-    const levels = yarns.map((yarn) => ({ stars: yarnStars(yarn.effort), size: sizeOf(yarn.board) }));
+  it("入門と星1〜7が5問ずつあり、重複せず、星、大きさ、組の数の順に並んでいる", () => {
+    const levels = yarns.map((yarn) => ({
+      stars: yarnStars(yarn.effort),
+      size: sizeOf(yarn.board),
+      pairs: pairsOf(yarn.board).length,
+    }));
     const counts = [0, 1, 2, 3, 4, 5, 6, 7].map(
       (stars) => levels.filter((level) => level.stars === stars).length,
     );
     expect(counts).toEqual([5, 5, 5, 5, 5, 5, 5, 5]);
     expect(new Set(boards).size).toBe(40);
-    expect(levels).toEqual(levels.toSorted((a, b) => a.stars - b.stars || a.size - b.size));
+    expect(levels).toEqual(
+      levels.toSorted((a, b) => a.stars - b.stars || a.size - b.size || a.pairs - b.pairs),
+    );
   });
 
   it("回した形や裏返した形が同じ問題はない", () => {

@@ -1,4 +1,4 @@
-// 「毛糸つなぎ」の問題を、PLAN に足りない分だけ作り、src/data/yarns.json に加えて、やさしい順に並べ直す。
+// 「毛糸つなぎ」の問題を、PLAN に足りない分だけ作り、src/data/yarns.json に加えて、星、大きさ、組の数の順に並べ直す。
 // 公開した問題は、遊んだ人の記録が使えなくなるので、作り直さない。
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { sizeOf } from "../src/lib/puzzle.ts";
@@ -127,9 +127,13 @@ for (const { size, stars, count, pairs: maxPairs } of PLAN) {
   }
 }
 
+// 順番に解いたとき、大きさや組の数が行ったり来たりしないよう、手間は最後に比べる
 const sorted = yarns.toSorted(
   (a, b) =>
-    yarnStars(a.effort) - yarnStars(b.effort) || sizeOf(a.board) - sizeOf(b.board) || a.effort - b.effort,
+    yarnStars(a.effort) - yarnStars(b.effort) ||
+    sizeOf(a.board) - sizeOf(b.board) ||
+    pairsOf(a.board).length - pairsOf(b.board).length ||
+    a.effort - b.effort,
 );
 writeFileSync(file, JSON.stringify(sorted, null, 2) + "\n");
 console.log(`${sorted.length}問`);
