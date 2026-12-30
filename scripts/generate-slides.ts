@@ -44,7 +44,7 @@ function random(): number {
 }
 const pick = <T>(items: T[]): T => items[Math.floor(random() * items.length)];
 
-/** 家具と猫をでたらめに置き、星が合うマスに魚を置く */
+/** 障害物と猫をでたらめに置き、星が合うマスに魚を置く */
 function makeBoard(size: number, stars: number): string {
   for (;;) {
     const density = 0.08 + random() * 0.12;
@@ -60,7 +60,7 @@ function makeBoard(size: number, stars: number): string {
   }
 }
 
-/** 家具を1つずつ動かして最短の手数を伸ばし、ちょうど moves 手の所に魚を置く */
+/** 障害物を1つずつ動かして最短の手数を伸ばし、ちょうど moves 手の所に魚を置く */
 function makeLongBoard(size: number, moves: number): string {
   for (;;) {
     const density = 0.1 + random() * 0.12;

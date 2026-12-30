@@ -31,7 +31,7 @@ function drawExample(board: string, path: string) {
   const [x, y] = center(startOf(board));
   return {
     size: size * CELL,
-    art: drawBoard(board),
+    art: drawBoard(board, 0),
     cat: { href: `#cat-${path[0]}`, x: x - 19, y: y - 19, width: 38, height: 38 },
     line: stops.map((cell) => center(cell).join(" ")).join("L"),
     good: stops.at(-1) === goalOf(board),
@@ -40,7 +40,7 @@ function drawExample(board: string, path: string) {
 const goodExample = drawExample("..fx........c...", "ur");
 const examples = [
   { label: "壁まで止まれない", ...drawExample("...c..x.f", "r") },
-  { label: "家具で止まる", ...drawExample("...cfx...", "r") },
+  { label: "木で止まる", ...drawExample("...cfx...", "r") },
   { label: "通り過ぎはダメ", ...drawExample("...cf....", "r") },
 ];
 const pad = [
@@ -122,7 +122,7 @@ const pad = [
           </svg>
           <div>
             <h3>魚の所で止まればOK！</h3>
-            <p>猫は、壁か家具に当たるまで止まれない</p>
+            <p>猫は、壁か、木・雪だるま・岩に当たるまで止まれない</p>
           </div>
         </div>
         <h3>すべり方</h3>

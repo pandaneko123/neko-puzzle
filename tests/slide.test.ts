@@ -14,13 +14,13 @@ const board = [
 ].join("");
 
 describe("ルール", () => {
-  it("壁か家具に当たるまで止まらない", () => {
+  it("壁か障害物に当たるまで止まらない", () => {
     expect(slide(board, 0, "r")).toEqual([1, 2, 3]);
     expect(slide(board, 0, "d")).toEqual([4, 8]);
     expect(slide(board, 8, "r")).toEqual([9]);
   });
 
-  it("すぐ壁や家具に当たる向きには動けない", () => {
+  it("すぐ壁や障害物に当たる向きには動けない", () => {
     expect(slide(board, 0, "u")).toEqual([]);
     expect(slide(board, 0, "l")).toEqual([]);
     expect(slide(board, 8, "d")).toEqual([]);

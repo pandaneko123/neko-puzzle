@@ -1,5 +1,5 @@
 // 「すべる猫」のルール・解く処理。画面には依存しない。
-// 盤面（board）は、左上から右へマスを並べた文字列。. は氷、x は家具、c は猫の始まり、f は魚。
+// 盤面（board）は、左上から右へマスを並べた文字列。. は氷、x は障害物、c は猫の始まり、f は魚。
 import { colOf, rowOf, sizeOf } from "./puzzle.ts";
 
 export type Direction = "u" | "d" | "l" | "r";
@@ -8,7 +8,7 @@ export const DIRECTIONS: readonly Direction[] = ["u", "d", "l", "r"];
 export const startOf = (board: string) => board.indexOf("c");
 export const goalOf = (board: string) => board.indexOf("f");
 
-/** となりのマス。壁か家具があれば null */
+/** となりのマス。壁か障害物があれば null */
 function nextCell(board: string, cell: number, direction: Direction): number | null {
   const size = sizeOf(board);
   const row = rowOf(cell, size) + { u: -1, d: 1, l: 0, r: 0 }[direction];

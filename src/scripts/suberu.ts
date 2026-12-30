@@ -133,7 +133,7 @@ function render() {
     : "押すと盤面が見えて、時間が動きます";
   // 隠しているあいだは、問題がわからないよう何も描かない
   if (!visible) tiles.replaceChildren();
-  else if (!tiles.hasChildNodes()) tiles.innerHTML = drawBoard(board);
+  else if (!tiles.hasChildNodes()) tiles.innerHTML = drawBoard(board, slideStars(countMoves(board)));
   skater.style.display = visible ? "" : "none";
   if (visible) skater.style.transform = spotOf(catCell());
   // 最後にすべった向きを向く。すべる前は正面
