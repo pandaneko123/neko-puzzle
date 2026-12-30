@@ -12,7 +12,7 @@
 
 ## 構成
 - `src/pages/index.astro`：ゲームを選ぶ画面（猫の町）。動きは `src/scripts/town.ts`、絵は `src/lib/town.ts`
-- `src/lib/games.ts`：選ぶ画面に並べるゲーム
+- `src/lib/games.ts`：選ぶ画面に並べるゲーム。森のかくれんぼは町に出さず、`/mori/` でだけ遊べる
 - `src/pages/neko/index.astro`：ねこの場所取りの見た目
 - `src/scripts/game.ts`：ねこの場所取りの盤面の動き。`ranking.ts` は順位表の表示と送信（全ゲーム共通）。`name.ts` はニックネームの保存（町の画面と共通）
 - `src/pages/suberu/index.astro`、`src/scripts/suberu.ts`：すべる猫の見た目と動き。ルールは `src/lib/slide.ts`、盤面の絵は `src/lib/slide-art.ts`、途中経過は `src/lib/slide-progress.ts`、問題は `src/data/slides.json`（手で書き換えない）
