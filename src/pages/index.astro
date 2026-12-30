@@ -14,7 +14,9 @@ const labels = games.map(({ name, plot }) => {
   const width = name.length * 13 + 24;
   // 奥の林の名札は、道の猫を隠さないよう、木の上に出す
   if (plot === "back") return { name, plot, width, x, y: y - 68 };
-  // 池に重ならないよう、少し外へずらす
+  // 手前の店の名札は、店と猫を隠さないよう、島のふちに出す
+  if (plot === "front") return { name, plot, width, x, y: y + 53 };
+  // 店に重ならないよう、少し外へずらす
   return { name, plot, width, x: x + Math.sign(x - 180) * 14, y: y + 36 };
 });
 ---
@@ -69,7 +71,7 @@ const labels = games.map(({ name, plot }) => {
             {/* 名前を登録した人にだけ見せる */}
             <g class="player" aria-hidden="true" set:html={drawPlayer()} />
             <g aria-hidden="true" set:html={drawFront()} />
-            {/* 名札は、手前の池や木に隠れないよう最後に描く */}
+            {/* 名札は、手前の建物に隠れないよう最後に描く */}
             {
               labels.map(({ name, plot, width, x, y }) => (
                 <g class="label" data-plot={plot} aria-hidden="true">

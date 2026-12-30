@@ -2,10 +2,16 @@
 import forests from "../data/forests.json";
 import puzzles from "../data/puzzles.json";
 import slides from "../data/slides.json";
+import yarns from "../data/yarns.json";
 import { TAPS_MAX, TAPS_MIN } from "./forest";
 
 /** 順位表のあるゲームと、その問題。順位も総合順位も、ゲームごとに分ける */
-const PUZZLES = { neko: puzzles, suberu: slides, mori: forests };
+const PUZZLES = {
+  neko: puzzles,
+  suberu: slides,
+  mori: forests,
+  keito: yarns.map(({ board }) => board),
+};
 export type GameId = keyof typeof PUZZLES;
 export const GAME_IDS = Object.keys(PUZZLES) as GameId[];
 
@@ -23,6 +29,7 @@ const RANGES: Record<GameId, number[]> = {
   neko: TIME_RANGE,
   suberu: TIME_RANGE,
   mori: [TAPS_MIN, TAPS_MAX],
+  keito: TIME_RANGE,
 };
 
 /** 値が同じ人を、同じ順位にするゲーム。ほかのゲームでは、先に載った人を上にする */

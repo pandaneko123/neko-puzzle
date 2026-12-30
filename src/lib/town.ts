@@ -216,12 +216,75 @@ function drawGrove(): string {
   );
 }
 
-function drawPond(): string {
-  const [x, y] = toScreen([0.52, 0.52]);
-  const water =
-    `<g transform="translate(${x} ${y})"><ellipse rx="42" ry="27" fill="#d9caa2"/><ellipse cy="1" rx="37" ry="22.500" fill="#4d9bb0"/><ellipse cx="-5" cy="-2" rx="26" ry="14" fill="#67b2c4"/>` +
-    `<path d="M-20-3h13M4 9h14" stroke="#d3eef2" stroke-width="1.600" stroke-linecap="round"/><g fill="#5a9b6b"><ellipse cx="17" cy="-7" rx="6" ry="3.600"/><ellipse cx="8" cy="-12" rx="4" ry="2.400"/></g><circle cx="17" cy="-9" r="2" fill="${PINK}"/></g>`;
-  return flat(GROVE, NEAR, NEAR) + water + tree([0.85, 0.85], 0.8);
+const yarnBall = (point: Point, r: number, color: string) => {
+  const [x, y] = toScreen(point);
+  return (
+    `<g transform="translate(${x} ${y - r}) scale(${r / 23})"><circle r="23" fill="${color}"/>` +
+    `<path d="M-19-9Q0-22 14-16M-22 2Q-4-16 20-8M-17 13Q-10-4 5-10M-6 21Q-6 6 6-2" fill="none" stroke="#fff" stroke-opacity=".65" stroke-width="3" stroke-linecap="round"/></g>`
+  );
+};
+
+/** 毛糸の店。道の真ん中の猫を隠さないよう、低くして、手前に寄せる */
+function drawShop(): string {
+  const a: Range = [0.4, 0.8];
+  const b: Range = [0.4, 0.8];
+  const wall = 27;
+  const ridge = 45;
+  const middle = 0.6;
+  const [front, side] = [b[1], a[1]];
+  const colors = ["#e4572e", "#2f7fc1", "#d99a00", "#d6508c"];
+
+  const ground =
+    flat(LAWN, NEAR, NEAR) +
+    flat("#e9d9b4", [0.14, 0.4], [0.72, 0.84]) +
+    face("#4f8c5d", [a[0], front], [side, front], [side, b[0]], [0.88, 0.46], [0.88, 0.87], [0.48, 0.87]);
+  const walls =
+    leftWall("#fff0e4", front, a, [0, wall]) +
+    face("#ead0bf", [side, b[0]], [side, front], [side, front, wall], [side, middle, ridge - 3], [side, b[0], wall]) +
+    leftWall("#d9a98f", front, a, [0, 3]) +
+    rightWall("#c08f78", side, b, [0, 3]);
+  // 棚に毛糸玉を並べた窓
+  const shelf =
+    leftWall(WOOD, front, [0.57, 0.78], [5, 18]) +
+    leftWall(LIGHT, front, [0.585, 0.765], [6.5, 17]) +
+    [0.615, 0.675, 0.735].map((x, i) => yarnBall([x, front, 6.5], 3.2, colors[i])).join("");
+  const door = leftWall(WOOD, front, [0.43, 0.54], [0, 17]) + dot([0.525, front, 8], 0.9, LIGHT);
+  const sideWindow =
+    rightWall(WOOD, side, [0.5, 0.7], [7, 19]) + rightWall(LIGHT, side, [0.515, 0.685], [8.5, 17.5]);
+
+  // 屋根と、しま模様の日よけ
+  const [left, right] = [a[0] - 0.04, a[1] + 0.04];
+  const eaves = front + 0.05;
+  const roof =
+    face("#8f4f70", [left, eaves, wall - 4], [right, eaves, wall - 4], [right, middle, ridge], [left, middle, ridge]) +
+    line("#6f3b56", 2.6, [right, eaves, wall - 4], [right, middle, ridge], [right, b[0] - 0.05, wall - 4]) +
+    line("#a9688a", 2.6, [left, middle, ridge], [right, middle, ridge]);
+  const awning = Array.from({ length: 8 }, (_, i) => {
+    const from = left + ((right - left) * i) / 8;
+    const to = left + ((right - left) * (i + 1)) / 8;
+    return face(
+      i % 2 ? "#fff6ec" : PINK,
+      [from, eaves, wall - 4],
+      [to, eaves, wall - 4],
+      [to, eaves + 0.05, wall - 10],
+      [from, eaves + 0.05, wall - 10],
+    );
+  }).join("");
+
+  // 大きな毛糸玉が看板。道の真ん中の猫の名前に重ならないよう、屋根の手前側に置く
+  const sign = yarnBall([0.62, 0.78, 26], 8.5, "#e4572e");
+  // 店の前で遊ぶ猫。となりの家の名札に隠れない所に置く
+  const spot: Point = [0.61, 0.94];
+  const [x, y] = toScreen(spot);
+  const playing =
+    `<path d="M${x + 6} ${y - 2}q6 6 13 3" fill="none" stroke="${colors[1]}" stroke-width="1.600" stroke-linecap="round"/>` +
+    cat(spot, 17, "#f4a340") +
+    yarnBall([0.79, 0.93], 4.5, colors[1]);
+  return (
+    ground + walls + shelf + door + sideWindow + roof + awning + sign + playing +
+    flowers("#fff", [0.86, 0.2], [0.78, 0.24]) +
+    flowers(PINK, [0.82, 0.18])
+  );
 }
 
 /** 建物より奥にあるもの。月と星、島、道 */
@@ -248,14 +311,15 @@ const PLAYER: Point = [0.02, 0.06];
 export const playerSpot = toScreen(PLAYER);
 export const drawPlayer = () => cat(PLAYER, 17, "#fff");
 
-/** 建物と、遊ぶ人の猫より手前にあるもの */
-export const drawFront = () => drawPond() + lamp(0.62, 0.15);
+/** 遊ぶ人の猫より手前にあるもの */
+export const drawFront = () => lamp(0.62, 0.15);
 
 // 奥にあるものから順に描く
 export const plots: Record<Plot, { draw: () => string; center: Point }> = {
   back: { draw: drawGrove, center: [-0.5, -0.5] },
   left: { draw: drawHouse, center: [-0.5, 0.5] },
   right: { draw: drawRink, center: [0.5, -0.5] },
+  front: { draw: drawShop, center: [0.5, 0.5] },
 };
 
 /** 区画の真ん中が、画面のどこにあるか */

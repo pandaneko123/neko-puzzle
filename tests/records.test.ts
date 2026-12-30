@@ -3,6 +3,7 @@ import { unstable_startWorker } from "wrangler";
 import forests from "../src/data/forests.json";
 import puzzles from "../src/data/puzzles.json";
 import slides from "../src/data/slides.json";
+import yarns from "../src/data/yarns.json";
 import { cleanName } from "../src/lib/record";
 
 // 本番と同じWorkerを手元で動かして、外から呼び出す
@@ -162,6 +163,28 @@ describe("ゲームごとの順位表", () => {
     // ねこの場所取りの記録は、すべる猫の記録が載っても変わらない
     expect(await ranking(puzzles[0])).toEqual(ranks);
     expect(await scores("?game=neko")).toEqual(points);
+  });
+
+  it("毛糸つなぎの記録が載っても、ほかのゲームの順位は変わらない", async () => {
+    const others = () =>
+      Promise.all([
+        ranking(puzzles[0]),
+        ranking(slides[0]),
+        ...["neko", "suberu", "mori"].map((game) => scores(`?game=${game}`)),
+      ]);
+    const before = await others();
+
+    await post({ ...record, puzzle: yarns[0].board, seconds: 12 });
+    await post({ ...record, puzzle: yarns[0].board, player: player(2), name: "みけ", seconds: 8 });
+    expect(await ranking(yarns[0].board)).toEqual([
+      { name: "みけ", seconds: 8 },
+      { name: "たま", seconds: 12 },
+    ]);
+    expect(await scores("?game=keito")).toEqual([
+      { name: "みけ", points: 2 },
+      { name: "たま", points: 1 },
+    ]);
+    expect(await others()).toEqual(before);
   });
 
   it("ゲームを付けずに読むと、ねこの場所取りの総合順位", async () => {

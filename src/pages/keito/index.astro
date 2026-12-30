@@ -1,0 +1,260 @@
+---
+import "../../styles/game.css";
+import CatSymbols from "../../components/CatSymbols.astro";
+import ClearBand from "../../components/ClearBand.astro";
+import PuzzleBar from "../../components/PuzzleBar.astro";
+import PuzzleList from "../../components/PuzzleList.astro";
+import Ranking from "../../components/Ranking.astro";
+import RoofButtons from "../../components/RoofButtons.astro";
+import Scores from "../../components/Scores.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import yarns from "../../data/yarns.json";
+import { sizeOf } from "../../lib/puzzle";
+import { groupByStars } from "../../lib/puzzle-group";
+import { yarnStars, type Lines } from "../../lib/yarn";
+import { CELL, YARNS, drawEnds, drawGrid, drawLines } from "../../lib/yarn-art";
+
+const groups = groupByStars(
+  yarns.map(({ board, effort }) => ({ size: sizeOf(board), stars: yarnStars(effort) })),
+);
+// 階ごとの壁紙。入門、星1〜7の順
+const PAPERS = ["#fdeeee", "#fdf1d8", "#e6f1e2", "#e3eff7", "#eeeafa", "#fbe4e4", "#f1e4d2", "#e8dff0"];
+
+/** 遊び方の図 */
+function drawExample(board: string, lines: Lines) {
+  const size = sizeOf(board);
+  return {
+    size: size * CELL,
+    art: drawGrid(size) + drawLines(size, lines) + drawEnds(board, lines),
+  };
+}
+const goodExample = drawExample("....AB.a.C....cb", [
+  [4, 0, 1, 2, 3, 7],
+  [5, 6, 10, 11, 15],
+  [9, 8, 12, 13, 14],
+]);
+const examples = [
+  { label: "○ 同じ印", ...drawExample("A......a.", [[0, 1, 4, 7]]) },
+  { label: "✕ ちがう印", ...drawExample("A.b...B.a", [[0, 1, 2], []]) },
+  { label: "✕ 交わる", ...drawExample(".B.A.a.b.", [[3, 4, 5], [1, 4, 7]]) },
+];
+
+// 屋根の上の棚に並べる毛糸玉
+const balls = [
+  { x: 92, r: 13, color: YARNS[1].color },
+  { x: 121, r: 16, color: YARNS[4].color },
+  { x: 270, r: 16, color: YARNS[6].color },
+  { x: 300, r: 13, color: YARNS[2].color },
+];
+---
+
+<BaseLayout
+  title="毛糸つなぎ"
+  description={`同じ印の猫と毛糸玉を、交わらないようにつなぐパズル。5×5から8×8まで、全${yarns.length}問。`}
+>
+  <CatSymbols />
+
+  <div id="world" class="world">
+    <header class="roof">
+      <svg viewBox="0 0 390 168" preserveAspectRatio="xMidYMax slice" aria-hidden="true" style="--fur:#fff">
+        <circle class="moon" cx="52" cy="44" r="17" fill="#ffe9a8"></circle>
+        <g transform="translate(0 -6)">
+          <path d="M64 104h262v8H64Z" fill="#8a5a3a"></path>
+          {
+            balls.map(({ x, r, color }) => (
+              <g class="goods" transform={`translate(${x} ${104 - r})`}>
+                <circle r={r} fill={color} stroke="#3b2a22" stroke-width="1.600" />
+                <path
+                  transform={`scale(${r / 23})`}
+                  d="M-19-9Q0-22 14-16M-22 2Q-4-16 20-8M-17 13Q-10-4 5-10M-6 21Q-6 6 6-2"
+                  fill="none"
+                  stroke="#fff"
+                  stroke-opacity=".6"
+                  stroke-width="2.500"
+                />
+              </g>
+            ))
+          }
+          <path class="goods" d="M137 100q22 10 38-6" fill="none" stroke={YARNS[4].color} stroke-width="3" stroke-linecap="round"></path>
+          <use href="#cat" x="172" y="58" width="48" height="48"></use>
+        </g>
+        <path d="M0 106h390v62H0Z" fill="#7a3f5c"></path>
+        <path d="M0 106h390v5H0Z" fill="#f6d9d2"></path>
+        <path d="M0 162h390v6H0Z" fill="#f2b632"></path>
+      </svg>
+      <h1>毛糸つなぎ</h1>
+      <RoofButtons />
+    </header>
+
+    <section id="menu" class="house" aria-label="メニュー">
+      <nav class="tabs" aria-label="メニューの切り替え">
+        <button type="button" aria-controls="rules-panel" aria-current="true">遊び方</button>
+        <button type="button" aria-controls="puzzles-panel">問題</button>
+        <button type="button" aria-controls="scores-panel">順位</button>
+      </nav>
+      <noscript><p class="floor">遊ぶには、JavaScriptを有効にしてください。</p></noscript>
+
+      <section id="puzzles-panel" aria-labelledby="puzzles-title" hidden>
+        <h2 id="puzzles-title" class="visually-hidden">問題を選ぶ</h2>
+        <PuzzleList groups={groups} papers={PAPERS} />
+      </section>
+
+      <Scores />
+
+      <section id="rules-panel" class="rules" aria-labelledby="rules-title">
+        <h2 id="rules-title" class="visually-hidden">遊び方</h2>
+        <div class="goal">
+          <svg viewBox={`0 0 ${goodExample.size} ${goodExample.size}`} aria-hidden="true" style="--fur:#f4a340">
+            <g set:html={goodExample.art} />
+          </svg>
+          <div>
+            <h3>ぜんぶつなげばOK！</h3>
+            <p>同じ印の猫と毛糸玉を、毛糸でつなぐ</p>
+          </div>
+        </div>
+        <h3>つなぎ方</h3>
+        <ul class="ways">
+          {
+            examples.map(({ label, size, art }) => (
+              <li>
+                <svg viewBox={`0 0 ${size} ${size}`} aria-hidden="true" style="--fur:#f4a340">
+                  <g set:html={art} />
+                </svg>
+                {label}
+              </li>
+            ))
+          }
+        </ul>
+        <h3>動かし方</h3>
+        <p>猫か毛糸玉から、指でなぞる。キーボードなら矢印キーで動き、スペースキーでつかむ</p>
+        <button id="first" type="button">1問目を遊ぶ</button>
+      </section>
+    </section>
+
+    <section id="game" class="house" aria-label="パズル" hidden>
+      <PuzzleBar />
+      <div class="status">
+        <span id="stars" role="img"></span>
+        <span id="count"></span>
+        <span id="time" aria-label="経過時間">0:00</span>
+      </div>
+
+      <div class="stage">
+        <div id="board" class="loom" role="application" tabindex="0">
+          <svg aria-hidden="true">
+            <g id="grid"></g>
+            <g id="lines"></g>
+            <g id="ends"></g>
+            <rect id="cursor" x="3" y="3" width="54" height="54" rx="7"></rect>
+          </svg>
+        </div>
+        <div id="cover" class="cover" hidden>
+          <button id="start" type="button">スタート</button>
+          <p id="cover-note">押すと盤面が見えて、時間が動きます</p>
+        </div>
+        <ClearBand />
+      </div>
+      <p id="place" class="visually-hidden" role="status"></p>
+      <p id="message" class="message" role="status"></p>
+      <div class="actions">
+        <button id="reset" type="button">はじめから</button>
+      </div>
+
+      <Ranking />
+    </section>
+
+    <div class="ground" aria-hidden="true">
+      <svg style="--fur:#fff"><use href="#cat"></use></svg>
+    </div>
+  </div>
+</BaseLayout>
+
+<style>
+  .world {
+    --wood: #a5617c;
+    --plaster: #fff7f3;
+    --ground: #9cc48a;
+    --ground-edge: #7dae6c;
+  }
+  /* 「メニューへ」と「町へもどる」の下から、はみ出して見えるため */
+  .world[data-game] :is(.moon, .goods) {
+    display: none;
+  }
+  .loom {
+    aspect-ratio: 1;
+    border: 4px solid var(--wall);
+    border-radius: 0.4rem;
+    background: #fffaf0;
+    overflow: hidden;
+    cursor: pointer;
+    /* なぞっても、ページが動かないようにする */
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .loom svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    --fur: #f4a340;
+    /* 描き直して絵が消えても、指の動きが途切れないよう、盤面そのものでさわる */
+    pointer-events: none;
+  }
+  .loom:focus-visible {
+    outline: 3px solid #0b57d0;
+    outline-offset: 2px;
+  }
+  #cursor {
+    display: none;
+    fill: none;
+    stroke: #0b57d0;
+    stroke-width: 5;
+    stroke-dasharray: 9 6;
+  }
+  .loom[data-keys] #cursor {
+    display: block;
+  }
+  /* 毛糸をつかんでいるあいだは、実線にする */
+  .loom[data-held] #cursor {
+    stroke-dasharray: none;
+  }
+  .message {
+    margin-top: 0.5rem;
+  }
+  .actions {
+    justify-content: center;
+    grid-template-columns: minmax(auto, 14rem);
+    margin-bottom: 0.75rem;
+  }
+
+  .goal {
+    display: grid;
+    grid-template-columns: 9.5rem 1fr;
+    gap: 0.75rem;
+    align-items: center;
+    margin: 0.5rem 0 1.25rem;
+  }
+  .rules svg {
+    display: block;
+    width: 100%;
+    border: 3px solid var(--wall);
+    border-radius: 0.4rem;
+  }
+  .ways {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.625rem;
+    margin: 0 0 1.25rem;
+    padding: 0;
+    list-style: none;
+    font-size: 0.875rem;
+    font-weight: 700;
+    text-align: center;
+  }
+</style>
+
+<script>
+  import "../../scripts/keito";
+</script>

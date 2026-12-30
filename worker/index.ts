@@ -119,7 +119,12 @@ export class Leaderboard extends DurableObject<Env> {
  * ゲームごとの保存場所の名前。変えると、それまでの記録が見えなくなる。
  * neko が main なのは、ゲームが1本だけのときに決めた名前のため
  */
-const STORAGE_NAMES: Record<GameId, string> = { neko: "main", suberu: "suberu", mori: "mori" };
+const STORAGE_NAMES: Record<GameId, string> = {
+  neko: "main",
+  suberu: "suberu",
+  mori: "mori",
+  keito: "keito",
+};
 
 const fail = (status: number, error: string) => Response.json({ error }, { status });
 
