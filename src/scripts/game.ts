@@ -311,7 +311,6 @@ function showMenu() {
   void ranking.showScores();
 }
 menuButton.addEventListener("click", showMenu);
-element("pause").addEventListener("click", showMenu);
 
 tabs.forEach((tab) => {
   tab.addEventListener("click", () => {
