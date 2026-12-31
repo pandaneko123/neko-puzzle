@@ -278,16 +278,30 @@ const pad = [
     transition-duration: var(--fall), var(--fall), calc(var(--fall) * 0.3);
     transition-delay: var(--wait, 0ms), var(--wait, 0ms), calc(var(--wait, 0ms) + var(--fall) * 0.7);
   }
+  /* 解けたら、魚の所で止まってから、3回はねる。端のマスでも、枠に隠れないようにする */
+  .world[data-solved] .rink,
+  .world[data-solved] .rink svg {
+    overflow: visible;
+  }
+  .world[data-solved] #skater use {
+    transform-origin: 50% 100%;
+    animation: hop 0.6s var(--wait, 0ms) ease-in-out 3;
+  }
+  .stage :global(#clear:not([hidden])),
   #fallen:not([hidden]) {
     animation-delay: var(--wait, 0ms);
   }
   /* 帯が見えてから少しのあいだまで、押せなくする */
+  .stage :global(#clear-next),
   #fallen-reset {
     animation-duration: calc(var(--wait, 0ms) + 0.7s);
   }
   @media (prefers-reduced-motion: reduce) {
     #skater[data-fallen] use {
       transition: none;
+    }
+    .world[data-solved] #skater use {
+      animation: none;
     }
   }
   .ways.cracks {

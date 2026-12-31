@@ -34,6 +34,8 @@ const FIRST_CELL = 160;
 const ACCELERATE = "cubic-bezier(.3333, 0, .6667, .3333)";
 /** 猫が穴に落ちきるまでの時間（ms） */
 const FALL = 1000;
+/** 解けた猫が2回はねるまでの時間（ms）。1匹だけなので、帯に隠れる前に見せる */
+const DANCE = 1200;
 
 const element = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const world = element("world");
@@ -155,6 +157,12 @@ function showHoles(holes: readonly number[], cells: number[], time: number) {
   }
 }
 
+/** 最後にすべった向きを向く。すべる前と、魚の所で止まったあとは正面 */
+function face(sliding: boolean) {
+  const direction = progress.solved && !sliding ? "d" : (progress.path.at(-1) ?? "d");
+  skater.querySelector("use")!.setAttribute("href", `#cat-${direction}`);
+}
+
 /** cells は今すべったマス、time はすべる動きの長さ（ms） */
 function render(cells: number[] = [], time = 0) {
   const visible = isVisible();
@@ -177,8 +185,8 @@ function render(cells: number[] = [], time = 0) {
   skater.style.setProperty("--fall", `${FALL}ms`);
   // 落ちきるのを見せてから、帯を出す。動きがないときは、すぐに出す
   fallenBand.style.setProperty("--wait", `${time > 0 ? time + FALL : 0}ms`);
-  // 最後にすべった向きを向く。すべる前は正面
-  skater.querySelector("use")!.setAttribute("href", `#cat-${progress.path.at(-1) ?? "d"}`);
+  clearBand.style.setProperty("--wait", `${time > 0 ? time + DANCE : 0}ms`);
+  face(time > 0);
 
   element("number").textContent = `${index + 1}問目`;
   labelPuzzle(index, progress);
@@ -222,6 +230,7 @@ function move(direction: Direction) {
       duration: time,
       easing: ACCELERATE,
     });
+    motion.onfinish = () => face(false);
   }
   if (progress.solved && !progress.sent) void ranking.sendAndShow();
 }

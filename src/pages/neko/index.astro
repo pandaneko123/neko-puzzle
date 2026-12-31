@@ -371,15 +371,6 @@ const hintCycle = drawCycle(40, 32, 16);
     transform-origin: 50% 100%;
     animation: hop 0.6s calc(var(--row) * 0.07s) ease-in-out 3;
   }
-  /* しゃがんでから、はねる */
-  @keyframes hop {
-    25% {
-      transform: scale(1.12, 0.82);
-    }
-    60% {
-      transform: translateY(-28%) scale(0.95, 1.08);
-    }
-  }
   @media (prefers-reduced-motion: reduce) {
     .board:global(.solved) .cell:global([data-mark="2"]) .cat {
       animation: none;
