@@ -336,16 +336,29 @@ const taps = [
     accent-color: #2e7d4f;
     cursor: inherit;
   }
-  .board:global(.solved) .cat {
-    animation: hop 0.5s ease-out;
+  /* 解けたら、猫が上の行から順に3回はねる。はみ出した猫が、隣のマスや枠に隠れないようにする */
+  .board:global(.solved) {
+    isolation: isolate;
+    overflow: visible;
   }
+  .board:global(.solved) .cell:global([data-mark="2"]) {
+    z-index: 1;
+  }
+  .board:global(.solved) .cell:global([data-mark="2"]) .cat {
+    transform-origin: 50% 100%;
+    animation: hop 0.6s calc(var(--row) * 0.07s) ease-in-out 3;
+  }
+  /* しゃがんでから、はねる */
   @keyframes hop {
-    40% {
-      transform: translateY(-18%);
+    25% {
+      transform: scale(1.12, 0.82);
+    }
+    60% {
+      transform: translateY(-28%) scale(0.95, 1.08);
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .board:global(.solved) .cat {
+    .board:global(.solved) .cell:global([data-mark="2"]) .cat {
       animation: none;
     }
   }

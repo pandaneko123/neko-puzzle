@@ -193,6 +193,8 @@ function open(nextIndex: number) {
   allButtons.forEach((button, cell) => {
     button.hidden = cell >= rooms.length;
     button.tabIndex = cell === 0 ? 0 : -1;
+    // 解けたとき、猫がはねだすのを行ごとにずらす
+    button.style.setProperty("--row", String(rowOf(cell, size)));
   });
   board.style.setProperty("--size", String(size));
   board.setAttribute(
