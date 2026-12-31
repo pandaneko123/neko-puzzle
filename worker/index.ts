@@ -7,7 +7,6 @@ import {
   gameOf,
   isGameId,
   isPlayer,
-  isScored,
   isTied,
   parseRecord,
   type GameId,
@@ -24,9 +23,8 @@ const markMine = <T extends { rank: number; mine: number }>({ rank, mine, ...ent
  * 記録を上から並べる順。値が同じ人を同じ順位にするゲームでは値だけ、
  * ほかのゲームでは、先に載った人が上になるよう、載った順も使う
  */
-const valueOrder = (game: GameId | undefined) => (isScored(game) ? "seconds DESC" : "seconds");
-const placeOrder = (game: GameId | undefined) => `${valueOrder(game)}, created_at, rowid`;
-const orderOf = (game: GameId | undefined) => (isTied(game) ? valueOrder(game) : placeOrder(game));
+const orderOf = (game: GameId | undefined) =>
+  isTied(game) ? "seconds" : "seconds, created_at, rowid";
 
 /** 1つのゲームの順位表。全問題の記録を1か所に保存する */
 export class Leaderboard extends DurableObject<Env> {
@@ -44,19 +42,12 @@ export class Leaderboard extends DurableObject<Env> {
     `);
   }
 
-  /**
-   * 1人につき1問1つだけ残す。2回目からの記録は、名前の変更だけを反映する。
-   * 点を比べるゲームでは、前より高い点なら入れ替える
-   */
+  /** 1人につき1問1つだけ残す。2回目からの記録は、名前の変更だけを反映する */
   add({ puzzle, player, name, seconds }: RecordInput): RankingEntry[] {
     const { sql } = this.ctx.storage;
-    const onConflict = isScored(gameOf(puzzle))
-      ? `(puzzle, player) DO UPDATE SET seconds = excluded.seconds, created_at = unixepoch()
-         WHERE excluded.seconds > seconds`
-      : "DO NOTHING";
     sql.exec(
       `INSERT INTO records (puzzle, player, name, seconds) VALUES (?, ?, ?, ?)
-       ON CONFLICT ${onConflict}`,
+       ON CONFLICT DO NOTHING`,
       puzzle,
       player,
       name,
@@ -75,15 +66,14 @@ export class Leaderboard extends DurableObject<Env> {
     );
   }
 
-  /** 記録がよい順。viewer（見ている本人）が圏外なら、最後に本人の行を足す */
+  /** 値が少ない順。viewer（見ている本人）が圏外なら、最後に本人の行を足す */
   ranking(puzzle: string, viewer = ""): RankingEntry[] {
-    const game = gameOf(puzzle);
     return this.ctx.storage.sql
       .exec<{ name: string; seconds: number; rank: number; mine: number }>(
         `SELECT name, seconds, rank, player = ? AS mine FROM (
            SELECT player, name, seconds,
-             RANK() OVER (ORDER BY ${orderOf(game)}) AS rank,
-             ROW_NUMBER() OVER (ORDER BY ${placeOrder(game)}) AS place
+             RANK() OVER (ORDER BY ${orderOf(gameOf(puzzle))}) AS rank,
+             ROW_NUMBER() OVER (ORDER BY seconds, created_at, rowid) AS place
            FROM records WHERE puzzle = ?
          )
          WHERE place <= ? OR mine ORDER BY place`,
@@ -128,14 +118,14 @@ export class Leaderboard extends DurableObject<Env> {
 /**
  * ゲームごとの保存場所の名前。変えると、それまでの記録が見えなくなる。
  * neko が main なのは、ゲームが1本だけのときに決めた名前のため。
- * suberu-2 なのは、問題を全部作り直したため。前の記録は suberu に残っている
+ * suberu-2 と rensa-2 なのは、ゲームを作り直したため。前の記録は suberu と rensa に残っている
  */
 const STORAGE_NAMES: Record<GameId, string> = {
   neko: "main",
   suberu: "suberu-2",
   mori: "mori",
   keito: "keito",
-  rensa: "rensa",
+  rensa: "rensa-2",
 };
 
 const fail = (status: number, error: string) => Response.json({ error }, { status });

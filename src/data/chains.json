@@ -1,102 +1,162 @@
 [
-  "daacbcbcdacbdadaccaabdbdcdbabcdadadddccdadccbabbbbacbbbaccad",
-  "aacaddcddbdbcacbbcabaccacacbcccddbdddcbbdabdaabcaabdbbcadbda",
-  "ddcddcbdcbdaaddbbccaacaabbdcadadaccaacddbbaabbdcccbdbcbbaacb",
-  "aacacddaccbbcabdabdbccbddddbcbdaccbacadcaddbcbaccbddabdbabaa",
-  "cddcacacabbaacbdbcbdddbcbdbdddadbcccabadbcacababcdbcaadacadb",
-  "ccdbbbcbdcabbbcccbdbcdcddabdacdcaaaadcacbaadaaaadcdbdbbdadbc",
-  "cbabcdacadcabcdddaccaabacdbdcdbcdbbbdabaaadaaccadbcccbbddbdb",
-  "ddbcbddbababdaabddbcaacbadcadadcacccbbadabacbcabcbdddcdcbcac",
-  "ccbdadabacaadcbaddbabbadcbbabdacbcdcdabbadcdccbadccccadadbbd",
-  "bcbcaccaadcdddcdbdbababdbabaaacdcdbdcbcdabdaacacbccdcdbababd",
-  "daadccaddbcbdcaaaabcbdbddadaadcdcdcbbaccbdbbccbbabccbcaaabdd",
-  "cbaaadaacacacbcdadaddcdcbccabdbdbcaaacdbddcbbcadbcbbddacbdbb",
-  "dacdcbaadaaccdcbccadbbcbcbddddaabacbabaadbcbbdbdbacccddbacda",
-  "cbbbabaaddbbdadaadcdbdbcadbacbbbcdacbaaddabcdccaaccbcdcdccad",
-  "cabbbadbcbacbccacadcddcacddcdadabddaddbcbaccbabacadbbadabbcd",
-  "ddcdcadbaadaccaacdbadcadbcbcdcdcddababbbdaccbbaadbbabcbccdab",
-  "dbcddabcdcbabcbcdbaabbdccddbddbcbdbbaaddabcacacdbccdaccaaaaa",
-  "bbcccbccbdcaddadcbcaccabbaadaabaadcbddbaaacdcbdcbdabdbadddcb",
-  "aaadbddbaccacbbdabcadbdadcbbaccbbdcdbbdacabccabbadcddcccaadd",
-  "cbbccaddccccadacbcdcbddcabaddbbdcdbcdbaaaacbbbdcabddaabdbaaa",
-  "bcbadddaabbacbdcabbcddbacddbabccbbcabcacabddddbaaccacdacadcd",
-  "dbdbcbbcaaabbcbbadabdbaaaddbdbcaddbbcdccadcacccadddccaadbcca",
-  "cabcdababccbaddccdcdabbbacbcbcbbdbcaccdddadbdcddaadadcbaabaa",
-  "ccdcaabcaccbddabbcddbacdcbdaabbbddacbaaabcbcdbccaddaadabcdbd",
-  "babdcdbcaabdcdddadbbcadbabdacbbadacbbcbdbccaddaddcacaacccbac",
-  "bbbababdcbcadacdabbadcddcabcbddcbaadacacacbcddaccaadcbdcdbdb",
-  "cbbdacabdbbcdbadccdbdcdccdabdcaabadabccacbbbdcdcaddabaabdcaa",
-  "cbbdadddabdabbadacdcbabdabbcbcdccdabccdaabcbbccacabdddaadcca",
-  "bccbbaccddccacdbcaddbcacbbbaadbcddabaddbbaccaaddaabacdbbcdad",
-  "cbaabdbabcccbaddcdaabaabbacadcdaadddccbdbdbcbbbcccabdadddcca",
-  "cadcdabbbccdbaacdadcdacadddcbadccdacabaacdbdbddcbbbaabcabcbb",
-  "adbaaacbdbdbcbccdadacbcacdbdaabccdaacbadddbbdbddcaccadbacbcb",
-  "dacadcdcabdaacabbabddaccdabbadbdabbabacddccdccbdacbddbccbcba",
-  "cbabbabdadbacbbbbbcddaacdbdcdbdadddaadaadcbdbacacabccdccccac",
-  "bddccbcdbacdcccabbddadcadcabbdcbadaadccaabcabddaacaabbdcbbdb",
-  "adcaccabacaaddbcbadbccbbbcdddadbbacabdadbbddccaadcaccbbdcdab",
-  "bccdcadbadbaacccbabccabbdadacbcadabbbddcacdcbcbdaadabdadbddc",
-  "bdddacabbbddabdccdbdbbdcadadcccdaadcdbaaabccccbaabcacdcbbaab",
-  "adbadbacadcdcccaaaaddbddadabaccacbbdbbdbbcdbccddcaccbcbabdba",
-  "caabcababadbbabbcdbddcccdcdacbbadccdadddaaccdaaabdcbabccdbbd",
-  "dacaccacadbabcdbddddcbddbbdbbdbcbbcaaacbcadabcabdcdcdbacaaac",
-  "cadacadbaacbbdcbbccbdbaadbdacbadbadcddabdaddacccddaabbbccccb",
-  "bdccacbdacaadabdbcbacddddcbcabbccbdadadadbcacbabddbccbaadabc",
-  "accccaaddadcdbbbbbdcabbdddbbacbdaaadcbbccabacddbadcacbdaaccd",
-  "ccdbdcdacdacaacddcbbdcbbbdddabcdbabcadbaadbacdbcababaccacdba",
-  "adddbbcbaadbbdadbdcdccaadcbcddcbcadbdaadcabccbdababaccaabccb",
-  "abbbadcbbaacdbcdaccaadadccadbaccdacccddcacadbdaadcdbbbbbdbbd",
-  "aacbdaadbddbbddadbcacacbcbcbbbabaadcbaddcbbdaacccadcddcdccab",
-  "badaabadabcadcbcdcbacdcbcdabaccdddadcbcdacbdbcdbaaababcddbbc",
-  "babbddbdcdbacccadccbacbabaccabbaddaddbadbbdcbaadcdadccdbcaca",
-  "bcdccadbaaaccbdcbbbacadaccbadcdddddcdaaacdbbabbccbabcbbaddad",
-  "daddbbccdddbdaddacbdbccaddcdabcaacbbcccabbccaaadacbabbadabcb",
-  "ccbacbdcbadbdcccbcacacacbcaabdddbdbdbdaaacccbadbddaadbadbdab",
-  "cacdaccdbdcddcbadcaaddcbbabacddbbcadacbbaaabdcbbadbabacddbcc",
-  "dbdacbdccbadaacbdddbdbcbdbbcbaaadcaddbccdcbbaadacaacccbdabca",
-  "bcbcdcbbabaaaadcddcbdbabacaddadcabbcddbcdbaaaacdcbcdbacbddcc",
-  "aabcbdbccddbccbabbbadcaadccabdbdaacaaabdcccacadbdddbcadcdbdb",
-  "aabdcdcbdcdadabdaddadabbbbbabdcbccabdacdcbcbccadacdcacaabcdb",
-  "dccadbabcdccccdacadbddddbadcbdcbdbcdaaabbaaccbababdbcdaabbac",
-  "aaaabccaaacacbdbaaddbbacddcccbbdcddccbdaadcbccdaabdbbbdbbddc",
-  "dbaabdbccaaadacbabbdcddbbccacccdbbcadbddabadcaddcbcaadccdabb",
-  "cdcbccbddcbbcccbacddddaacbccabcaadabddcdbabddbdaaabdaacbaabb",
-  "dbddaaacdccabddcbcdadbbbbcaadbdcdcbabcabcccdbdaaaaabacdcbdbc",
-  "daaddaccdabbddbdcacbbaacaccbabbdacacaccabbdcbdddcbdabaddbcbc",
-  "cddacacadbccdabccadbdcbbbbacbdbbcddbdcbaaacabcabddaadbdcdcaa",
-  "bcdbcbddcbddcbaadbcadabbdcdcdbadcbdccbbcabcaadaabdacaacbacad",
-  "acdcabbbdcdaddcdcdaaaacccbdbbbacdaaabbcacbbbdaccbdabddccddba",
-  "accaddcdcdaccbcabaabcabbaadddbcdaabadabbbbdcdcdcdbcbddaabbcc",
-  "acbadbaadaabcbcccdbdcddbdaaadcaabdacdcdbccaacdcdbbabbdbcdbbc",
-  "ccabbbdcbcadcbdbdcaccabcdbcdbdaaaaaabcddacabdbdcdddbacbbcaad",
-  "dacdcdadcdcccbaadabdcadcbabbcccbabdaabcdbadbbbababcdbdddccaa",
-  "dcbcdcbcaababbcdcbabdddcbabdcbbcdccddcaaddbacdaaaacaabbdacdb",
-  "baadacdbccabccdcaaaccabbdccbbaabdddbcadadbbbbaabcddcbadddcdc",
-  "abbdbaabadcbcdbcbcacabacaadabcbadbdcbccdccbcdaddddbaadacdcbd",
-  "bccdaadbbcbdccaadbdcbddccbabdccdaacbcadcabbbabaddddcbabcaaad",
-  "baddcdccababacaabcaaacdddddcbaacccbabbabadbdbcbcdddbabdccbcd",
-  "bacccdbcddaddabbadabccbaacdbaddcdbadcccababbbcabccdaadbdcadb",
-  "addacdbcadccdcdaacbadbddbadaaabbccdacdacbbbcdbabbcdbaccbbacd",
-  "bccbdbacccdaacaabcbcabbcaadbddacbdcddacbddddbbbcadbcdaadbaac",
-  "abacbbccbbdbcaddadacaacbbaaaaadbdadcdacdbbbbccdccdcabddccbdd",
-  "dcccbdbcbcccadaabcaadaddadcadcdbbdcbdcbacabbbacbddddaacbabab",
-  "accaaaaccabcdbdabdadcddbcdcdbdccaabbbbbbbbacdbadcdaddabdaccc",
-  "accdbcadabdacaddbddcacacbaccddbbbbbdadcaccdacdaaadabbccbbbdb",
-  "bdbcacbaadaccacacdbaaadddaccbbccdbbdcbacdddbdaacdcbdcbdbbaba",
-  "dcccdaaaacdabaccabdbcddabbdadbddbbadbbccdccabbaddbcdaabacbcc",
-  "abacdadababaaccacdcbcdabbcdcbbcccaddbdaddbabcdccbdabadbdbacd",
-  "cabaabdcdbddbcbbcaaabddbbccddbbdaacbcdacdcadcdbdbaccacadacab",
-  "dbbbadbcadadcbcacdaabddabcbaabbcdabbdcdcacccdbacddccaadcabdb",
-  "cabadddcbcbdbbbcbacbdcbaaadaaabddadbaccdccbcbbacdcdadbdcdaac",
-  "dccdcbadbddabddcbabcbddacaaaccabababaccdacbddabbddcaccbdcbab",
-  "ddbbabdbbaacaaadcccbbacdccaaddcaabcdadbcbbbbdcddcdbcaadcacdb",
-  "adbadccccdabadcbccdbbdbabbbcaaabddaabdcabcddccbbdccdaddabaac",
-  "ccdaddababbaddccdcccaabcabccbbcbcdbddbcabdbbbacdaaabdacddaad",
-  "bbdbbcbaabdcddaababcaddccdadaaddcdccacbaadbbdbacdabcdcbbaccc",
-  "dadcdbdadabcbccabbcccdacbbdcbdaaabbdadaaaacddcdcbcccbabbbadd",
-  "abbcbadcacbdcddbcaabbdaabadbadbdcadccabdbcdcbcacdccabddabdca",
-  "bccbdcbbbbadcaddacabddaccacdcbaddbdaabcadbadbdbacaadcdacbbcc",
-  "bbbcaddccddcccaaddcdbcababaabbdacadbaaacbbadddbdcccaaccbbddb",
-  "dcccbddbadbcbcbcdadadaccacbadddaabaadacbadacddbbcbbcccbbbada",
-  "abaacabbbdaabbcbbccbbcaaadcbddaacaccdccaddcdcabbcdddacddbdbd"
+  {
+    "board": "0_..b..bb._bb",
+    "chance": 0.2727272727272727
+  },
+  {
+    "board": "0_.dc.ddcc.c.c._dd",
+    "chance": 0.2727272727272727
+  },
+  {
+    "board": "2_d.add..ad.a._da",
+    "chance": 0.045454545454545456
+  },
+  {
+    "board": "0_.aa.bb.a.bb._ab",
+    "chance": 0.045454545454545456
+  },
+  {
+    "board": "2_..cdcc..dd.cc_dc",
+    "chance": 0.045454545454545456
+  },
+  {
+    "board": "2_b.a.b..baa._baba",
+    "chance": 0.03925619834710744
+  },
+  {
+    "board": "2_..a.da.a.d_adda",
+    "chance": 0.028925619834710745
+  },
+  {
+    "board": "0_.baa..b.aa._abab",
+    "chance": 0.022727272727272728
+  },
+  {
+    "board": "0_c.c.c..dd._dccd",
+    "chance": 0.01652892561983471
+  },
+  {
+    "board": "0_.bc..cc.b._cbcb",
+    "chance": 0.010330578512396695
+  },
+  {
+    "board": "0_..cc.a.ac.c_aaca",
+    "chance": 0.008264462809917356
+  },
+  {
+    "board": "3_.bbd.adbba.bd..a_dada",
+    "chance": 0.006198347107438017
+  },
+  {
+    "board": "0_d.ad..ad.dd._adad",
+    "chance": 0.006198347107438017
+  },
+  {
+    "board": "3_.cacc.ac.babc.bc._bbca",
+    "chance": 0.004132231404958678
+  },
+  {
+    "board": "0_.b.aa.a.bab._bbba",
+    "chance": 0.004132231404958678
+  },
+  {
+    "board": "3_.d..dcbc.bbcc._dcbd",
+    "chance": 0.002066115702479339
+  },
+  {
+    "board": "3_.c.dcd.cdda.aa._acca",
+    "chance": 0.002066115702479339
+  },
+  {
+    "board": "0_db.d.bbcb.bdc.d._dccb",
+    "chance": 0.002066115702479339
+  },
+  {
+    "board": "0_.a.bbaa.dd.dab._abdb",
+    "chance": 0.002066115702479339
+  },
+  {
+    "board": "0_..acb.aa.cbc._cbab",
+    "chance": 0.002066115702479339
+  },
+  {
+    "board": "0_.dad.d.a.db._babdab",
+    "chance": 0.0007513148009015779
+  },
+  {
+    "board": "3_.acd.dc.dd.c._cacada",
+    "chance": 0.0005634861006761834
+  },
+  {
+    "board": "0_a.d.ad..a.a_daadda",
+    "chance": 0.0005634861006761834
+  },
+  {
+    "board": "3_.ab.cacc.c.cbb._ccabab",
+    "chance": 0.0005634861006761833
+  },
+  {
+    "board": "0_c.ccd...cd._ddcccd",
+    "chance": 0.0003756574004507889
+  },
+  {
+    "board": "4_c.c.ca.bbd.dbd.a_bacada",
+    "chance": 0.00018782870022539445
+  },
+  {
+    "board": "4_b.cd..abdaa.abbc._cdcdba",
+    "chance": 0.00018782870022539445
+  },
+  {
+    "board": "0_..dad.bbb.aa._abddbd",
+    "chance": 0.00018782870022539445
+  },
+  {
+    "board": "0_.bdab.b.d.b._dbaada",
+    "chance": 0.00018782870022539445
+  },
+  {
+    "board": "0_c.bdbc..c.cdd._dcbbbd",
+    "chance": 0.00018782870022539445
+  },
+  {
+    "board": "0_.dd.b.a.b.a_aabbddad",
+    "chance": 0.00006830134553650708
+  },
+  {
+    "board": "0_dc.dbdcc...b._bccccbbd",
+    "chance": 0.00006830134553650708
+  },
+  {
+    "board": "0_.ba.d.dcd.ccbd._abacbbac",
+    "chance": 0.00006830134553650708
+  },
+  {
+    "board": "4_.ddca.cc.baab.b._bdbacacd",
+    "chance": 0.00004695717505634861
+  },
+  {
+    "board": "4_a.abcba.bb.c.da._cdcdabdc",
+    "chance": 0.000031589372310634523
+  },
+  {
+    "board": "0_.d.cd.cbbc.c._cdbccbdb",
+    "chance": 0.000012806502288095078
+  },
+  {
+    "board": "0_.cdc.bbbd..._cbbdcdbc",
+    "chance": 0.000012806502288095078
+  },
+  {
+    "board": "4_bd.ad..bbbc.aa.c_cdacbcda",
+    "chance": 0.000008537668192063385
+  },
+  {
+    "board": "4_.ac.d.dbbd.aa._acabcbcd",
+    "chance": 0.000008537668192063385
+  },
+  {
+    "board": "0_.b.db.b.caadc._bdcadacb",
+    "chance": 0.000008537668192063385
+  }
 ]

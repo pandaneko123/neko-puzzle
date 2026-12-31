@@ -5,8 +5,10 @@ interface Props {
   groups: PuzzleGroup[];
   /** 階ごとの壁紙。上から順に使う */
   papers: string[];
+  /** 番号の下に付ける、問題の大きさ */
+  note?: (size: number) => string;
 }
-const { groups, papers } = Astro.props;
+const { groups, papers, note = (size) => `${size}×${size}` } = Astro.props;
 ---
 
 {
@@ -17,7 +19,7 @@ const { groups, papers } = Astro.props;
         {options.map(({ value, size, stars }) => (
           <button class="puzzle" type="button" data-stars={stars}>
             <span class="puzzle-number">{value + 1}</span>
-            <span class="puzzle-note">{`${size}×${size}`}</span>
+            <span class="puzzle-note">{note(size)}</span>
           </button>
         ))}
       </div>

@@ -1,15 +1,4 @@
----
-interface Props {
-  title?: string;
-  /** 次へ進むボタンの文字 */
-  next?: string;
-}
-const { title = "クリア！", next = "次の問題へ" } = Astro.props;
----
-
 <div id="clear" class="clear" hidden>
-  <p>{title} <span id="clear-time"></span></p>
-  {/* ゲームごとに足す文 */}
-  <slot />
-  <button id="clear-next" type="button">{next}</button>
+  <p>クリア！ <span id="clear-time"></span></p>
+  <button id="clear-next" type="button">次の問題へ</button>
 </div>

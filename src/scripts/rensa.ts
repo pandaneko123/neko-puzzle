@@ -2,31 +2,27 @@
 import chains from "../data/chains.json";
 import {
   COLS,
-  PAIRS,
+  MAX_CHAIN_STARS,
   ROWS,
+  START_COL,
+  chainStars,
   drop,
+  goalText,
   landing,
   moveToText,
-  newState,
-  pairAt,
+  parsePuzzle,
   removeCells,
   replay,
-  type Wave,
+  type Cell,
 } from "../lib/chain";
 import { CATS, CELL, drawFace, drawLinks, placeOf } from "../lib/chain-art";
-import {
-  keepBest,
-  newChainProgress,
-  parseChainProgress,
-  pickOrder,
-  toText,
-} from "../lib/chain-progress";
-import { CHAIN_BOARD } from "../lib/record";
+import { newChainProgress, parseChainProgress, type ChainProgress } from "../lib/chain-progress";
+import { formatTime, suspend } from "../lib/progress";
+import { starLabel } from "../lib/puzzle";
 import { startRanking } from "./ranking";
 import { read, write } from "./storage";
 
-const PROGRESS_KEY = "rensa:progress";
-const START_COL = 2;
+const CURRENT_KEY = "rensa:current";
 /** 手に持った組の、箱の上での高さ。向きごとに、2匹とも見えるようにする */
 const HAND_Y = [42, 22, 2, 22];
 /** 猫が落ちるのを見せる時間（ミリ秒）。ページの transition に合わせる */
@@ -37,23 +33,34 @@ const shape = (id: string) => document.querySelector<SVGGraphicsElement>(`#${id}
 const world = element("world");
 const menu = element("menu");
 const game = element("game");
-const board = shape("board");
+const box = shape("board");
 const cats = shape("cats");
+const cover = element("cover");
+const startButton = element<HTMLButtonElement>("start");
 const tabs = [...menu.querySelectorAll<HTMLButtonElement>(".tabs button")];
-const playButton = element<HTMLButtonElement>("first");
+const puzzleButtons = [...menu.querySelectorAll<HTMLButtonElement>(".puzzle")];
 const chainText = element("chain");
 const clearBand = element("clear");
 const clearNextButton = element<HTMLButtonElement>("clear-next");
 const message = element("message");
+const prevButton = element<HTMLButtonElement>("prev");
+const nextButton = element<HTMLButtonElement>("next");
 const moveButtons = [...game.querySelectorAll<HTMLButtonElement>(".moves button")];
 const dropButton = element<HTMLButtonElement>("drop");
+const undoButton = element<HTMLButtonElement>("undo");
 const resetButton = element<HTMLButtonElement>("reset");
 const menuButton = element<HTMLButtonElement>("to-menu");
-const top = Number(board.dataset.top);
+const top = Number(box.dataset.top);
 
-let progress =
-  parseChainProgress(read(PROGRESS_KEY), chains) ?? newChainProgress(pickOrder(chains));
-let state = newState();
+const boards = chains.map(({ board }) => board);
+const pairsOf = (index: number) => parsePuzzle(boards[index]).pairs.length;
+const starsOf = (index: number) => chainStars(chains[index].chance);
+
+let index = 0;
+let board = boards[0];
+let puzzle = parsePuzzle(board);
+let progress = newChainProgress();
+let state = replay(puzzle, "")!;
 /** 今の組の置き方 */
 let col = START_COL;
 let turn = 0;
@@ -63,25 +70,51 @@ let boxed: SVGGElement[][] = [];
 let hand: SVGGElement[] = [];
 /** 落ちたり消えたりするのを見せているあいだ */
 let busy = false;
-/** 箱を作り直した回数。前の回の動きが残っていたら、止めるのに使う */
+/** 箱を作り直した回数。前の動きが残っていたら、止めるのに使う */
 let opened = 0;
 
-const formatPoints = (points: number) => `${points.toLocaleString("ja-JP")}点`;
-const save = () => write(PROGRESS_KEY, toText(progress));
+const save = () => write(`rensa:${board}`, JSON.stringify(progress));
+// 途中のままページを閉じた問題も、中断した扱いにする
+const readProgress = (target: string) =>
+  suspend(parseChainProgress(read(`rensa:${target}`), target));
+const load = (target: string) => (target === board ? progress : readProgress(target));
 
 const ranking = startRanking({
   id: "rensa",
-  format: formatPoints,
-  puzzles: [CHAIN_BOARD],
-  current: () => CHAIN_BOARD,
-  load: () => ({ ...progress.bestPlay, first: progress.best, sent: progress.sent }),
-  markSent(_, value) {
-    // 送っているあいだに、もっと高い点を出していたら、そちらはまだ送っていない
-    if (progress.best !== value) return;
-    progress.sent = true;
-    save();
+  format: formatTime,
+  puzzles: boards,
+  current: () => board,
+  load,
+  markSent(target) {
+    const sent = load(target);
+    sent.sent = true;
+    write(`rensa:${target}`, JSON.stringify(sent));
   },
 });
+
+/** 箱を見せてよいか。スタートの前と中断中は隠す */
+const isVisible = () => progress.started && !progress.paused;
+const isPlaying = () => isVisible() && !progress.solved;
+/** 今の組を動かせるか */
+const canMove = () => isPlaying() && !busy && state.step < puzzle.pairs.length;
+/** 組を使い切っても、お題を達成できなかったか */
+const isFailed = () => isPlaying() && !busy && state.step >= puzzle.pairs.length;
+
+/** メニューで、一度でも解いた問題には✓、中断した問題には「中断」を付ける */
+function labelPuzzle(target: number, { best, paused }: ChainProgress) {
+  const pairs = pairsOf(target);
+  const text = `${target + 1}問目${best === null ? "" : "✓"} ${pairs}組 ${starLabel(starsOf(target))}${paused ? " 中断" : ""}`;
+  const button = puzzleButtons[target];
+  button.setAttribute("aria-label", text);
+  button.toggleAttribute("data-paused", paused);
+  button.toggleAttribute("data-solved", best !== null);
+  button.querySelector(".puzzle-note")!.textContent = paused ? "中断" : `${pairs}組`;
+}
+
+// 同じ文を読み上げ直さないよう、変わったときだけ書き換える
+function setMessage(text: string) {
+  if (message.textContent !== text) message.textContent = text;
+}
 
 function moveCat(cat: SVGGElement, x: number, y: number) {
   cat.style.transform = `translate(${x}px, ${y}px)`;
@@ -105,129 +138,177 @@ function settleCats() {
 const fitCol = (target: number) =>
   Math.min(turn === 1 ? COLS - 2 : COLS - 1, Math.max(turn === 3 ? 1 : 0, target));
 
-function showPair(id: string, step: number) {
-  const pair = step < PAIRS ? pairAt(progress.order, step) : "";
-  element(id).innerHTML = pair
-    ? `<svg viewBox="0 0 40 80" role="img" aria-label="下が${CATS[pair[0]].name}、上が${CATS[pair[1]].name}">${drawFace(pair[1])}<g transform="translate(0 40)">${drawFace(pair[0])}</g></svg>`
-    : "なし";
+const pairName = (pair: string) => `下が${CATS[pair[0]].name}、上が${CATS[pair[1]].name}`;
+
+/** 残りの組。最後まで全部見せる */
+function drawRest(): string {
+  const rest = puzzle.pairs.slice(state.step + 1);
+  const count = `<p><small>残り</small><b>${puzzle.pairs.length - state.step}組</b></p>`;
+  return (
+    count +
+    rest
+      .map((pair, i) => {
+        const label = ["次", "その次", "最後"][i];
+        const picture = `${drawFace(pair[1])}<g transform="translate(0 ${CELL})">${drawFace(pair[0])}</g>`;
+        return `<p><small>${label}</small><svg viewBox="0 0 ${CELL} ${CELL * 2}" role="img" aria-label="${pairName(pair)}">${picture}</svg></p>`;
+      })
+      .join("")
+  );
 }
 
 /** 手に持った組と、落ちる場所を描く */
 function renderHand() {
-  const playable = !busy && !state.over;
+  const playable = canMove();
   const ghosts = shape("ghosts");
   ghosts.innerHTML = "";
   for (const button of moveButtons) button.disabled = !playable;
   dropButton.disabled = !playable;
-  if (!playable) return;
+  const stack = state.cols
+    .map((column) => [...column].map((kind) => CATS[kind].name).join("・") || "空")
+    .join("、");
+  let place = "";
+  if (playable) {
+    col = fitCol(col);
+    const pair = puzzle.pairs[state.step];
+    const [dx, dy] = [[0, -1], [1, 0], [0, 1], [-1, 0]][turn];
+    moveCat(hand[0], col * CELL, HAND_Y[turn]);
+    moveCat(hand[1], (col + dx) * CELL, HAND_Y[turn] + dy * CELL);
 
-  col = fitCol(col);
-  const pair = pairAt(progress.order, state.step);
-  const [dx, dy] = [[0, -1], [1, 0], [0, 1], [-1, 0]][turn];
-  moveCat(hand[0], col * CELL, HAND_Y[turn]);
-  moveCat(hand[1], (col + dx) * CELL, HAND_Y[turn] + dy * CELL);
-
-  const land = landing(state.cols, pair, { col, turn });
-  dropButton.disabled = !land;
-  if (land) {
+    const land = landing(state.cols, pair, { col, turn });
+    dropButton.disabled = !land;
     const filled = [...state.cols];
-    for (const [c, kind] of land) {
+    for (const [c, kind] of land ?? []) {
       const [x, y] = placeOf(c, filled[c].length, ROWS, top);
       ghosts.innerHTML += `<g transform="translate(${x} ${y})">${drawFace(kind)}</g>`;
       filled[c] += kind;
     }
+    const side = ["上", "右", "下", "左"][turn];
+    place = `${col + 1}列目に${CATS[pair[0]].name}、その${side}に${CATS[pair[1]].name}${land ? "" : "。いっぱいで置けない"}。`;
   }
-  const side = ["上", "右", "下", "左"][turn];
-  board.setAttribute(
+  box.setAttribute(
     "aria-label",
-    `箱。${col + 1}列目に${CATS[pair[0]].name}、その${side}に${CATS[pair[1]].name}${land ? "" : "。いっぱいで置けない"}。` +
-      `積んだ高さは、左から${state.cols.map((column) => column.length).join("、")}。` +
-      "左右の矢印キーで動かし、上で右回転、Zで左回転、下で落とす",
+    isVisible()
+      ? `箱。${place}積んである猫は、左の列から、下から順に、${stack}。左右の矢印キーで動かし、上で右回転、Zで左回転、下で落とす`
+      : "箱",
   );
 }
 
-/** 点や次の組など、箱のまわりを描く */
-function renderAround() {
-  const { score, step, over, longest } = state;
-  element("score").textContent = score.toLocaleString("ja-JP");
-  element("best").textContent = progress.best?.toLocaleString("ja-JP") ?? "ー";
-  element("left").textContent = `${PAIRS - step}組`;
-  showPair("next-pair", step + 1);
-  showPair("after-pair", step + 2);
+/** 箱のまわりを描く */
+function render() {
+  const visible = isVisible();
+  cover.hidden = visible;
+  box.toggleAttribute("inert", !visible);
+  startButton.textContent = progress.paused ? "つづきから" : "スタート";
+  element("cover-note").textContent = progress.paused
+    ? "中断中です。時間は止まっています"
+    : "押すと箱が見えて、時間が動きます";
+  // 隠しているあいだは、問題がわからないよう何も描かない
+  element("side").innerHTML = visible ? drawRest() : "";
+  element("side").toggleAttribute("data-many", puzzle.pairs.length > 3);
 
-  playButton.textContent = step > 0 && !over ? "続きから遊ぶ" : "遊ぶ";
-  resetButton.disabled = step === 0;
-  resetButton.textContent = over ? "もう一度遊ぶ" : "はじめから";
-  clearBand.hidden = !over;
-  element("clear-time").textContent = formatPoints(score);
-  element("clear-note").textContent =
-    `最大${longest}連鎖${score > 0 && progress.best === score ? "・最高点！" : ""}`;
+  element("number").textContent = `${index + 1}問目`;
+  labelPuzzle(index, progress);
+  element("time").textContent = formatTime(progress.seconds);
+  const cleared = progress.solved && !busy;
+  world.toggleAttribute("data-solved", cleared);
+  prevButton.disabled = index === 0;
+  nextButton.disabled = index === boards.length - 1;
+  nextButton.classList.toggle("ready", cleared);
+  clearBand.hidden = !(visible && cleared);
+  element("clear-time").textContent = formatTime(progress.seconds);
+  clearNextButton.hidden = nextButton.disabled;
+  const moved = visible && !busy && progress.moves !== "";
+  undoButton.disabled = !moved || progress.solved;
+  resetButton.disabled = !moved;
+  for (const button of [undoButton, resetButton]) button.classList.toggle("ready", isFailed());
+  renderHand();
 }
 
 /** 次の組を手に持つ */
 function takePair() {
   col = START_COL;
   turn = 0;
-  hand = state.over ? [] : [...pairAt(progress.order, state.step)].map(createCat);
+  hand = canMove() ? [...puzzle.pairs[state.step]].map(createCat) : [];
   for (const cat of hand) cat.dataset.hand = "";
-  shape("links").innerHTML = drawLinks(state.cols, ROWS, top);
-  renderAround();
-  renderHand();
+  shape("links").innerHTML = isVisible() ? drawLinks(state.cols, ROWS, top) : "";
+  render();
+}
+
+/** 保存した置き方から、箱を作り直す */
+function rebuild() {
+  opened++;
+  busy = false;
+  state = replay(puzzle, progress.moves)!;
+  cats.replaceChildren();
+  chainText.hidden = true;
+  boxed = isVisible() ? state.cols.map((column) => [...column].map(createCat)) : [];
+  settleCats();
+  takePair();
+  setMessage(restingText());
+}
+
+/** 動かしていないときに出す文 */
+function restingText(): string {
+  if (isFailed()) return "おしい！ 1手戻すか、はじめからやってみよう";
+  if (progress.best !== null) return `最速 ${formatTime(progress.best)}`;
+  if (!isPlaying() || state.step > 0) return "";
+  return puzzle.pairs.length > 1 ? "次に来る猫も見て、先に考えよう" : "置く所を決めて「落とす」";
 }
 
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 /** 1回の連鎖を見せる */
-async function showWave({ gone, points }: Wave, chain: number, cols: string[]) {
+async function showWave(gone: Cell[], chain: number, cols: string[]) {
   shape("links").innerHTML = "";
   for (const [c, row] of gone) {
     boxed[c][row].innerHTML = drawFace(cols[c][row], true);
     boxed[c][row].dataset.gone = "";
   }
-  chainText.innerHTML = `${chain > 1 ? `${chain}連鎖！` : ""}<small>+${formatPoints(points)}</small>`;
-  chainText.hidden = false;
-  await wait(chain > 1 ? 650 : 500);
+  chainText.textContent = `${chain}連鎖！`;
+  chainText.hidden = chain < 2;
+  await wait(chain < 2 ? 500 : 650);
 }
 
 async function dropPair() {
-  if (busy || state.over) return;
+  if (!canMove()) return;
   const move = { col, turn };
-  const result = drop(progress.order, state, move);
+  const result = drop(puzzle, state, move);
   if (!result) return;
   const { land, waves, next } = result;
-  const mine = opened;
   let cols = [...state.cols];
-  let { score } = state;
 
   // 途中で閉じても続きから遊べるよう、動きを見せる前に保存する
   state = next;
   progress.moves += moveToText(move);
-  if (state.over) progress = keepBest(progress, state.score);
+  if (state.solved) {
+    progress.solved = true;
+    progress.best = Math.min(progress.best ?? Infinity, progress.seconds);
+    progress.first ??= progress.seconds;
+  }
   save();
-  if (state.over) void ranking.sendAndShow();
+  if (progress.solved && !progress.sent) void ranking.sendAndShow();
 
+  const mine = opened;
   busy = true;
-  message.textContent = "";
+  setMessage("");
   const falling = turn === 2 ? [hand[1], hand[0]] : hand;
   land.forEach(([c, kind], i) => {
     delete falling[i].dataset.hand;
     boxed[c].push(falling[i]);
     cols[c] += kind;
   });
-  renderHand();
+  render();
   settleCats();
   await wait(FALL);
 
-  for (const [i, wave] of waves.entries()) {
+  for (const [i, gone] of waves.entries()) {
     if (mine !== opened) return;
-    score += wave.points;
-    element("score").textContent = score.toLocaleString("ja-JP");
-    await showWave(wave, i + 1, cols);
+    await showWave(gone, i + 1, cols);
     if (mine !== opened) return;
-    const gone = new Set(wave.gone.map(([c, row]) => boxed[c][row]));
-    boxed = boxed.map((column) => column.filter((cat) => !gone.has(cat)));
-    for (const cat of gone) cat.remove();
-    cols = removeCells(cols, wave.gone);
+    const vanished = new Set(gone.map(([c, row]) => boxed[c][row]));
+    boxed = boxed.map((column) => column.filter((cat) => !vanished.has(cat)));
+    for (const cat of vanished) cat.remove();
+    cols = removeCells(cols, gone);
     chainText.hidden = true;
     settleCats();
     await wait(FALL);
@@ -236,25 +317,23 @@ async function dropPair() {
 
   busy = false;
   takePair();
-  const points = waves.reduce((sum, wave) => sum + wave.points, 0);
-  if (state.over && state.step < PAIRS) message.textContent = "もう置く所がない";
-  else if (points > 0) {
-    message.textContent = `${waves.length > 1 ? `${waves.length}連鎖！ ` : ""}+${formatPoints(points)}`;
-  }
+  const chain = waves.length > 0 ? `${waves.length}連鎖` : "";
+  if (progress.solved) setMessage(`${chain}で達成！ 最速 ${formatTime(progress.best!)}`);
+  else setMessage(isFailed() ? restingText() : chain);
 }
 
 function aim(target: number) {
-  if (busy || state.over || fitCol(target) === col) return;
+  if (!canMove() || fitCol(target) === col) return;
   col = target;
   renderHand();
-  message.textContent = dropButton.disabled ? "ここはいっぱい。ほかの列へ" : "";
+  setMessage(dropButton.disabled ? "ここはいっぱい。ほかの列へ" : "");
 }
 /** 右に回すなら1、左に回すなら-1 */
 function rotate(step: 1 | -1) {
-  if (busy || state.over) return;
+  if (!canMove()) return;
   turn = (turn + step + 4) % 4;
   renderHand();
-  message.textContent = dropButton.disabled ? "ここはいっぱい。ほかの列へ" : "";
+  setMessage(dropButton.disabled ? "ここはいっぱい。ほかの列へ" : "");
 }
 element("left-button").addEventListener("click", () => aim(col - 1));
 element("right-button").addEventListener("click", () => aim(col + 1));
@@ -266,23 +345,23 @@ dropButton.addEventListener("click", () => void dropPair());
 let dragging = false;
 function colAt(event: PointerEvent): number {
   const point = new DOMPoint(event.clientX, event.clientY);
-  const { x } = point.matrixTransform(board.getScreenCTM()!.inverse());
+  const { x } = point.matrixTransform(box.getScreenCTM()!.inverse());
   return Math.min(COLS - 1, Math.max(0, Math.floor(x / CELL)));
 }
-board.addEventListener("pointerdown", (event) => {
+box.addEventListener("pointerdown", (event) => {
   if (!event.isPrimary || event.button !== 0) return;
   dragging = true;
-  board.setPointerCapture(event.pointerId);
+  box.setPointerCapture(event.pointerId);
   aim(colAt(event));
 });
-board.addEventListener("pointermove", (event) => {
+box.addEventListener("pointermove", (event) => {
   if (dragging && event.isPrimary) aim(colAt(event));
 });
 for (const type of ["pointerup", "pointercancel"] as const) {
-  board.addEventListener(type, () => (dragging = false));
+  box.addEventListener(type, () => (dragging = false));
 }
 
-board.addEventListener("keydown", (event) => {
+box.addEventListener("keydown", (event) => {
   const actions: Record<string, () => void> = {
     ArrowLeft: () => aim(col - 1),
     ArrowRight: () => aim(col + 1),
@@ -297,38 +376,81 @@ board.addEventListener("keydown", (event) => {
   if (!event.repeat || event.key === "ArrowLeft" || event.key === "ArrowRight") action();
 });
 
-/** 保存した置き方から、箱を作り直す */
-function rebuild() {
-  opened++;
-  busy = false;
-  state = replay(progress.order, progress.moves)!;
-  cats.replaceChildren();
-  chainText.hidden = true;
-  boxed = state.cols.map((column) => [...column].map(createCat));
-  settleCats();
-  takePair();
-  message.textContent = state.step === 0 ? "置く所を決めて「落とす」" : "";
-}
-
-/** ちがう順番で、新しく始める。最高点は残す */
-function restart() {
-  progress = { ...progress, order: pickOrder(chains, progress.order), moves: "" };
+/** 解いている途中なら、時間を止めて箱を隠す */
+function pause() {
+  if (!isPlaying()) return;
+  progress = suspend(progress);
   save();
   rebuild();
-  // 押したボタンが消えても、キーボードで続けられるようにする
-  board.focus({ preventScroll: true });
 }
-resetButton.addEventListener("click", restart);
-clearNextButton.addEventListener("click", restart);
+
+function open(nextIndex: number) {
+  pause();
+  index = nextIndex;
+  board = boards[index];
+  puzzle = parsePuzzle(board);
+  progress = readProgress(board);
+  // 番号は問題を足すと変わるので、問題そのもので覚える
+  write(CURRENT_KEY, board);
+
+  const stars = starsOf(index);
+  element("goal").textContent = `お題：${goalText(puzzle)}`;
+  element("stars").textContent = starLabel(stars);
+  element("stars").setAttribute(
+    "aria-label",
+    `難しさは${stars === 0 ? starLabel(stars) : `${MAX_CHAIN_STARS}段階で${stars}`}`,
+  );
+  rebuild();
+}
+
+startButton.addEventListener("click", () => {
+  progress.started = true;
+  progress.paused = false;
+  save();
+  rebuild();
+  box.focus({ preventScroll: true });
+});
+
+undoButton.addEventListener("click", () => {
+  progress.moves = progress.moves.slice(0, -1);
+  save();
+  rebuild();
+  // 押したボタンが使えなくなっても、キーボードで続けられるようにする
+  if (undoButton.disabled) box.focus({ preventScroll: true });
+});
+
+resetButton.addEventListener("click", () => {
+  if (progress.solved) {
+    // 解き終えた問題は、時間も0に戻し、スタートを押すところから解き直す
+    const { best, first, sent } = progress;
+    progress = { ...newChainProgress(), best, first, sent };
+  } else {
+    progress.moves = "";
+  }
+  save();
+  rebuild();
+  (progress.started ? box : startButton).focus({ preventScroll: true });
+});
+
+function moveTo(nextIndex: number) {
+  open(nextIndex);
+  void ranking.show();
+}
+prevButton.addEventListener("click", () => moveTo(index - 1));
+nextButton.addEventListener("click", () => moveTo(index + 1));
+clearNextButton.addEventListener("click", () => {
+  moveTo(index + 1);
+  // 押したボタンが消えても、キーボードで続けられるようにする
+  if (!cover.hidden) startButton.focus({ preventScroll: true });
+});
 
 menuButton.addEventListener("click", () => {
-  // 動きの途中で戻っても、続きを開いたときに箱が合うようにする
-  rebuild();
+  pause();
   game.hidden = true;
   world.removeAttribute("data-game");
   menu.hidden = false;
   scrollTo(0, 0);
-  playButton.focus({ preventScroll: true });
+  puzzleButtons[index].focus({ preventScroll: true });
   void ranking.showScores();
 });
 
@@ -346,18 +468,31 @@ for (const tab of tabs) {
   });
 }
 
-playButton.addEventListener("click", () => {
-  menu.hidden = true;
-  game.hidden = false;
-  world.setAttribute("data-game", "");
-  scrollTo(0, 0);
-  // 終わった回の結果を見たあとは、新しく始める
-  if (state.over) restart();
-  void ranking.show();
-  board.focus({ preventScroll: true });
+puzzleButtons.forEach((button, target) => {
+  button.addEventListener("click", () => {
+    menu.hidden = true;
+    game.hidden = false;
+    world.setAttribute("data-game", "");
+    scrollTo(0, 0);
+    moveTo(target);
+    (cover.hidden ? menuButton : startButton).focus({ preventScroll: true });
+  });
 });
 
-// 閉じて開き直しても同じ順番になるよう、選んだ順番を残す
-save();
-rebuild();
+// 遊び方を読んだら、すぐ1問目を遊べるようにする。メニューへ戻ったときは「問題」を見せる
+element("first").addEventListener("click", () => {
+  tabs[1].click();
+  puzzleButtons[0].click();
+});
+
+// スタートを押したときから数え始め、中断中と、ほかのタブを見ているあいだは止める
+setInterval(() => {
+  if (!isPlaying() || document.hidden) return;
+  progress.seconds++;
+  element("time").textContent = formatTime(progress.seconds);
+  save();
+}, 1000);
+
+boards.forEach((target, i) => labelPuzzle(i, readProgress(target)));
+open(Math.max(0, boards.indexOf(read(CURRENT_KEY) ?? "")));
 void ranking.sendAndShow();
