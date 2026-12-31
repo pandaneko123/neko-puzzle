@@ -108,7 +108,12 @@ const HAND = 88;
 
       <p id="message" class="message" role="status"></p>
       <div class="actions">
-        <button id="turn" type="button">↻ 回す</button>
+        <div class="moves">
+          <button id="left-button" type="button"><b aria-hidden="true">←</b>左</button>
+          <button id="right-button" type="button"><b aria-hidden="true">→</b>右</button>
+          <button id="turn-left" type="button"><b aria-hidden="true">↺</b>左回転</button>
+          <button id="turn-right" type="button"><b aria-hidden="true">↻</b>右回転</button>
+        </div>
         <button id="drop" type="button">↓ 落とす</button>
         <button id="reset" type="button">はじめから</button>
       </div>
@@ -145,7 +150,7 @@ const HAND = 88;
   #board {
     display: block;
     width: 100%;
-    max-height: clamp(18rem, 100svh - min(100vw, 30rem) * 0.34 - 8rem, 34rem);
+    max-height: clamp(18rem, 100svh - min(100vw, 30rem) * 0.34 - 11.75rem, 34rem);
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
@@ -227,19 +232,36 @@ const HAND = 88;
     margin-block: 0.375rem;
   }
   .actions {
-    grid-template-columns: 1fr 1.4fr;
+    grid-template-columns: 1fr;
+    gap: 0.625rem;
   }
-  #turn,
-  #drop {
+  /* 動かすボタンと回すボタンのあいだを空け、左右の手で分けて押せるようにする */
+  .moves {
+    display: grid;
+    grid-template-columns: 1fr 1fr 0.5rem 1fr 1fr;
+    gap: 0.375rem;
+  }
+  #turn-left {
+    grid-column: 4;
+  }
+  .moves button {
     min-height: 3.25rem;
-    font-size: 1.1rem;
+    padding: 0;
+    font-size: 0.8rem;
+    line-height: 1.2;
+  }
+  .moves b {
+    display: block;
+    font-size: 1.4rem;
+    line-height: 1;
   }
   #drop {
+    min-height: 3rem;
     background: var(--accent);
+    font-size: 1.1rem;
   }
   /* まちがえて押さないよう、離して小さく置く */
   #reset {
-    grid-column: 1 / -1;
     justify-self: center;
     margin-top: 0.75rem;
     padding-inline: 1.5rem;
@@ -265,6 +287,12 @@ const HAND = 88;
   }
   .last {
     margin-top: 1rem;
+  }
+  /* 背の低いスマホでは屋根の猫を隠し、「落とす」まで1画面に収める */
+  @media (max-height: 630px) {
+    .world[data-game] .roof svg {
+      aspect-ratio: 390 / 58;
+    }
   }
   @media (prefers-reduced-motion: reduce) {
     #cats :global(g[data-id]) {

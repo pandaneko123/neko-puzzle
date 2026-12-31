@@ -45,7 +45,7 @@ const chainText = element("chain");
 const clearBand = element("clear");
 const clearNextButton = element<HTMLButtonElement>("clear-next");
 const message = element("message");
-const turnButton = element<HTMLButtonElement>("turn");
+const moveButtons = [...game.querySelectorAll<HTMLButtonElement>(".moves button")];
 const dropButton = element<HTMLButtonElement>("drop");
 const resetButton = element<HTMLButtonElement>("reset");
 const menuButton = element<HTMLButtonElement>("to-menu");
@@ -117,7 +117,7 @@ function renderHand() {
   const playable = !busy && !state.over;
   const ghosts = shape("ghosts");
   ghosts.innerHTML = "";
-  turnButton.disabled = !playable;
+  for (const button of moveButtons) button.disabled = !playable;
   dropButton.disabled = !playable;
   if (!playable) return;
 
@@ -142,7 +142,7 @@ function renderHand() {
     "aria-label",
     `箱。${col + 1}列目に${CATS[pair[0]].name}、その${side}に${CATS[pair[1]].name}${land ? "" : "。いっぱいで置けない"}。` +
       `積んだ高さは、左から${state.cols.map((column) => column.length).join("、")}。` +
-      "左右の矢印キーで動かし、上で回し、下で落とす",
+      "左右の矢印キーで動かし、上で右回転、Zで左回転、下で落とす",
   );
 }
 
@@ -249,13 +249,17 @@ function aim(target: number) {
   renderHand();
   message.textContent = dropButton.disabled ? "ここはいっぱい。ほかの列へ" : "";
 }
-function rotate() {
+/** 右に回すなら1、左に回すなら-1 */
+function rotate(step: 1 | -1) {
   if (busy || state.over) return;
-  turn = (turn + 1) % 4;
+  turn = (turn + step + 4) % 4;
   renderHand();
   message.textContent = dropButton.disabled ? "ここはいっぱい。ほかの列へ" : "";
 }
-turnButton.addEventListener("click", rotate);
+element("left-button").addEventListener("click", () => aim(col - 1));
+element("right-button").addEventListener("click", () => aim(col + 1));
+element("turn-left").addEventListener("click", () => rotate(-1));
+element("turn-right").addEventListener("click", () => rotate(1));
 dropButton.addEventListener("click", () => void dropPair());
 
 // 列を押すか、指を横に動かして選ぶ。はなしても落とさない
@@ -282,7 +286,8 @@ board.addEventListener("keydown", (event) => {
   const actions: Record<string, () => void> = {
     ArrowLeft: () => aim(col - 1),
     ArrowRight: () => aim(col + 1),
-    ArrowUp: rotate,
+    ArrowUp: () => rotate(1),
+    z: () => rotate(-1),
     ArrowDown: () => void dropPair(),
   };
   const action = actions[event.key];
@@ -302,7 +307,7 @@ function rebuild() {
   boxed = state.cols.map((column) => [...column].map(createCat));
   settleCats();
   takePair();
-  message.textContent = state.step === 0 ? "置きたい列を押して「落とす」" : "";
+  message.textContent = state.step === 0 ? "置く所を決めて「落とす」" : "";
 }
 
 /** ちがう順番で、新しく始める。最高点は残す */
