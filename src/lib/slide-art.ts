@@ -14,14 +14,16 @@ const TREE =
     `<path d="M17 29h6v7h-6z" fill="#7b4a2d"/><path d="M20 14 36 31H4Z" fill="#2f6b5c"/><path d="M20 2 32 19H8Z" fill="#3b8270"/>` +
       `<path d="m20 2 7 10-4-1-3 3-3-3-4 1Z" fill="#fff"/>`,
   );
+/** 解けたら踊るので、影と分けておく */
 const SNOWMAN =
   SHADOW +
+  `<g class="snowman">` +
   outlined(
     `<circle cx="20" cy="26" r="10.500" fill="#fff"/><circle cx="20" cy="13" r="8" fill="#fff"/>` +
       `<path d="M12 18q8 5 16 0v4q-8 4-16 0ZM24 22l4 8 3-2-3-7Z" fill="#d9483b"/>` +
       `<path d="M13 7 15 1h10l2 6Z" fill="#3f6fa8"/><path d="m20 13 7 1.500-7 1Z" fill="#f08a32"/>`,
   ) +
-  `<g fill="${INK}"><circle cx="16.500" cy="11.500" r="1.300"/><circle cx="23.500" cy="11.500" r="1.300"/><circle cx="19" cy="27" r="1.300"/><circle cx="19" cy="32" r="1.300"/></g>`;
+  `<g fill="${INK}"><circle cx="16.500" cy="11.500" r="1.300"/><circle cx="23.500" cy="11.500" r="1.300"/><circle cx="19" cy="27" r="1.300"/><circle cx="19" cy="32" r="1.300"/></g></g>`;
 const ROCK =
   SHADOW +
   outlined(
