@@ -5,6 +5,7 @@ import {
   RANKING_SIZE,
   SCORES_SIZE,
   isPlayer,
+  isScored,
   isTied,
   type GameId,
   type RankingEntry,
@@ -30,8 +31,10 @@ type Game = {
   puzzles: string[];
   /** 今開いている問題 */
   current: () => string;
-  load: (puzzle: string) => Pick<Progress, "first" | "sent">;
-  markSent: (puzzle: string) => void;
+  /** first は順位表に載せる値。order と moves は、点を確かめてもらうための順番と置き方（ねこれんさだけ） */
+  load: (puzzle: string) => Pick<Progress, "first" | "sent"> & { order?: string; moves?: string };
+  /** value は、送り終えた値 */
+  markSent: (puzzle: string, value: number) => void;
   /** 記録の値を、画面に出す文字にする */
   format: (value: number) => string;
 };
@@ -79,8 +82,12 @@ function noteText(count: number, outside: { myRank?: number } | undefined, value
   return outside ? `あなたは${outside.myRank}位（${value}）` : "";
 }
 
-function showEntries(entries: RankingEntry[], { id, format }: Game) {
-  list.replaceChildren(
+function showEntries(
+  entries: RankingEntry[],
+  { id, format }: Game,
+  [target, targetNote] = [list, note],
+) {
+  target.replaceChildren(
     ...entries
       .slice(0, RANKING_SIZE)
       .map(({ name, seconds, myRank }, i) => {
@@ -89,13 +96,19 @@ function showEntries(entries: RankingEntry[], { id, format }: Game) {
       }),
   );
   const outside = entries.at(RANKING_SIZE);
-  note.textContent = noteText(entries.length, outside, format(outside?.seconds ?? 0));
+  targetNote.textContent = noteText(entries.length, outside, format(outside?.seconds ?? 0));
 }
 
-/** 総合順位を表示する */
-async function showScores(game: GameId) {
+const fetchRanking = (puzzle: string) => fetchEntries<RankingEntry>(`${API}?puzzle=${puzzle}`);
+
+/** メニューの順位を表示する。順位表が1つのゲームでは同じ表、ほかのゲームでは総合順位 */
+async function showScores(game: Game) {
   try {
-    const entries = await fetchEntries<ScoreEntry>(`${SCORES_API}?game=${game}`);
+    if (isScored(game.id)) {
+      showEntries(await fetchRanking(game.current()), game, [scoreList, scoreNote]);
+      return;
+    }
+    const entries = await fetchEntries<ScoreEntry>(`${SCORES_API}?game=${game.id}`);
     scoreList.replaceChildren(
       ...entries.slice(0, SCORES_SIZE).map(({ name, points, myRank }) => {
         // 点数が同じ人は、同じ順位にする
@@ -107,7 +120,7 @@ async function showScores(game: GameId) {
     scoreNote.textContent = noteText(entries.length, outside, `${outside?.points}点`);
   } catch (error) {
     console.error(error);
-    scoreNote.textContent = "総合順位を読み込めませんでした";
+    scoreNote.textContent = "順位を読み込めませんでした";
   }
 }
 
@@ -116,11 +129,13 @@ export function startRanking(game: Game) {
   /** 開いている問題の順位を表示する */
   async function show() {
     const puzzle = game.current();
-    element("ranking-title").textContent = `${puzzles.indexOf(puzzle) + 1}問目の順位`;
+    element("ranking-title").textContent = isScored(game.id)
+      ? "順位"
+      : `${puzzles.indexOf(puzzle) + 1}問目の順位`;
     list.replaceChildren();
     note.textContent = "読み込み中";
     try {
-      const entries = await fetchEntries<RankingEntry>(`${API}?puzzle=${puzzle}`);
+      const entries = await fetchRanking(puzzle);
       // 待っているあいだに別の問題へ移っていたら、表示しない
       if (puzzle === game.current()) showEntries(entries, game);
     } catch (error) {
@@ -135,16 +150,16 @@ export function startRanking(game: Game) {
     const player = name && playerId();
     if (!player) return;
     for (const puzzle of puzzles) {
-      const { first, sent } = game.load(puzzle);
+      const { first, sent, order, moves } = game.load(puzzle);
       if (first === null || (sent && !renamed)) continue;
       const response = await fetch(API, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ puzzle, player, name, seconds: first }),
+        body: JSON.stringify({ puzzle, player, name, seconds: first, order, moves }),
       });
       // 400は送り直しても受け付けられない記録なので、送り終えたものとして扱う
       if (!response.ok && response.status !== 400) throw new Error(`HTTP ${response.status}`);
-      game.markSent(puzzle);
+      game.markSent(puzzle, first);
       if (response.ok) renamed = false;
     }
   }
@@ -152,7 +167,7 @@ export function startRanking(game: Game) {
   async function sendAndShow(renamed = false) {
     // 送れなかった記録は、次に解いたときか開いたときに送り直す
     await send(renamed).catch(console.error);
-    await Promise.all([show(), showScores(game.id)]);
+    await Promise.all([show(), showScores(game)]);
   }
 
   element("rename").addEventListener("click", () => {
@@ -167,5 +182,5 @@ export function startRanking(game: Game) {
   });
 
   showPlayer();
-  return { show, showScores: () => showScores(game.id), sendAndShow };
+  return { show, showScores: () => showScores(game), sendAndShow };
 }

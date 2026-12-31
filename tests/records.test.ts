@@ -1,11 +1,13 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { unstable_startWorker } from "wrangler";
+import chains from "../src/data/chains.json";
 import forests from "../src/data/forests.json";
 import puzzles from "../src/data/puzzles.json";
 import retired from "../src/data/retired-puzzles.json";
 import slideData from "../src/data/slides.json";
 import yarns from "../src/data/yarns.json";
-import { cleanName } from "../src/lib/record";
+import { CHAIN_BOARD, cleanName } from "../src/lib/record";
+import { playToEnd } from "./chain-play";
 
 const slides = slideData.map(({ board }) => board);
 
@@ -270,6 +272,99 @@ describe("回数を比べる順位表（森のかくれんぼ）", () => {
     expect(await send(2)).toBe(400);
     expect(await send(145)).toBe(400);
     expect(await send(3)).toBe(200);
+  });
+});
+
+describe("最高点を比べる順位表（ねこれんさ）", () => {
+  const playOf = (order: string, seed: number) => {
+    const { moves, state } = playToEnd(order, seed);
+    return { puzzle: CHAIN_BOARD, order, moves, seconds: state.score };
+  };
+  // 来る順番も点もちがう遊びを、点が低い順に用意する
+  const plays = [...new Map(chains.map((order, seed) => {
+    const play = playOf(order, seed);
+    return [play.seconds, play];
+  })).values()].sort((a, b) => a.seconds - b.seconds);
+  const [low, middle, high] = [plays[0], plays[1], plays.at(-1)!];
+  const send = async (n: number, play: object) =>
+    post({ player: player(n), name: `猫${n}`, ...play });
+  const scores = async (game: string) =>
+    (await worker.fetch(`http://example.com/api/scores?game=${game}`)).json();
+
+  beforeAll(async () => {
+    await worker.dispose();
+    await startWorker();
+  }, 60_000);
+
+  it("ちがう順番で遊んだ点も1つの表に高い順で並び、ほかのゲームの順位は変わらない", async () => {
+    await post(record);
+    await post({ ...record, puzzle: forests[0], seconds: 9 });
+    await post({ ...record, puzzle: slides[0] });
+    await post({ ...record, puzzle: yarns[0].board });
+    const others = () => Promise.all([
+      ...[puzzles[0], forests[0], slides[0], yarns[0].board].map(ranking),
+      ...["neko", "suberu", "mori", "keito"].map(scores),
+    ]);
+    const before = await others();
+
+    expect(new Set([low, middle, high].map(({ order }) => order)).size).toBe(3);
+    expect(low.seconds).toBeLessThan(middle.seconds);
+    expect(middle.seconds).toBeLessThan(high.seconds);
+    await send(2, low);
+    await send(3, high);
+    await send(4, middle);
+    expect(await ranking(CHAIN_BOARD)).toEqual([
+      { name: "猫3", seconds: high.seconds },
+      { name: "猫4", seconds: middle.seconds },
+      { name: "猫2", seconds: low.seconds },
+    ]);
+    expect(await scores("rensa")).toEqual([
+      { name: "猫3", points: 3 },
+      { name: "猫4", points: 2 },
+      { name: "猫2", points: 1 },
+    ]);
+    expect(await others()).toEqual(before);
+  });
+
+  it("低い点を送っても下がらず、高い点なら入れ替わる", async () => {
+    await send(3, low);
+    expect((await ranking(CHAIN_BOARD) as object[])[0]).toEqual({ name: "猫3", seconds: high.seconds });
+    await send(2, high);
+    // 同じ点なら同じ順位。表の中での上下は決めない
+    for (const [n, seconds, myRank] of [[2, high.seconds, 1], [3, high.seconds, 1], [4, middle.seconds, 3]]) {
+      const headers = { "x-player": player(n) };
+      const response = await worker.fetch(`${api}?puzzle=${CHAIN_BOARD}`, { headers });
+      const entries = await response.json();
+      expect(entries).toHaveLength(3);
+      expect(entries).toContainEqual({ name: `猫${n}`, seconds, myRank });
+    }
+    // 同じ点の人には、勝ったことにならない
+    expect(await scores("rensa")).toEqual([
+      { name: "猫2", points: 2 },
+      { name: "猫3", points: 2 },
+      { name: "猫4", points: 1 },
+    ]);
+  });
+
+  it("点が合わない記録、置けない所に置いた記録、用意していない順番の記録は断る", async () => {
+    const status = async (play: object) => (await send(9, play)).status;
+    const before = await ranking(CHAIN_BOARD);
+    expect(await status({ ...high, seconds: high.seconds + 10 })).toBe(400);
+    expect(await status({ ...high, moves: undefined })).toBe(400);
+    expect(await status({ ...high, moves: high.moves + "a" })).toBe(400);
+    expect(await status({ ...high, moves: "d" + high.moves.slice(1) })).toBe(400);
+    // 順番だけを、ほかのものに変えた記録
+    expect(await status({ ...high, order: low.order })).toBe(400);
+    // 点は合っているが、自分で作った順番の記録
+    const own = playOf("a".repeat(60), 0);
+    expect(own.seconds).toBeGreaterThan(0);
+    for (const order of [own.order, undefined, [high.order]]) {
+      expect(await status({ ...own, order })).toBe(400);
+    }
+    expect(await status({ ...high, puzzle: high.order })).toBe(400);
+    // 途中までの記録
+    expect(await status({ ...high, moves: "", seconds: 0 })).toBe(400);
+    expect(await ranking(CHAIN_BOARD)).toEqual(before);
   });
 });
 

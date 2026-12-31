@@ -197,22 +197,43 @@ function drawRink(): string {
   );
 }
 
-function drawGrove(): string {
-  // 茂みから顔だけ出した猫
-  const [x, y] = toScreen([-0.57, -0.31]);
-  const peeking =
-    `<use href="#town-face" x="${x - 11}" y="${y - 15}" width="22" height="22" style="--fur:#fff"/>` +
-    `<g transform="translate(${x} ${y + 6})" fill="#3f7a45"><ellipse cx="-9" rx="10" ry="6"/><ellipse cx="9" rx="10" ry="6"/><ellipse cy="1" rx="10" ry="5.500" fill="#4b8b50"/></g>`;
+/** キャットタワー。猫が段ごとに積み重なる */
+function drawTower(): string {
+  const [a, b] = [-0.52, -0.52];
+  const rope = "#e6cfa4";
+  /** 柱。左が明るく、右が暗い。縄の巻き目を付ける */
+  const post = (x: number, y: number, [z0, z1]: Range) => {
+    const turns = Array.from({ length: Math.floor((z1 - z0) / 4) }, (_, i) => {
+      const z = z0 + 2 + i * 4;
+      return line("#b8925f", 0.8, [x - 0.018, y + 0.018, z], [x + 0.018, y - 0.018, z + 1.5]);
+    });
+    return (
+      line("#c9a673", 5, [x, y, z0], [x, y, z1]) +
+      line(rope, 2.4, [x - 0.007, y + 0.007, z0], [x - 0.007, y + 0.007, z1]) +
+      turns.join("")
+    );
+  };
+  const board = (x: Range, y: Range, z: number, top: string) =>
+    box(x, y, [z, z + 4], ["#f3e6cd", "#c9b390", top]);
+
   return (
     flat(GROVE, FAR, FAR) +
-    tree([-0.76, -0.76], 1.1) +
-    tree([-0.76, -0.42]) +
-    tree([-0.42, -0.76]) +
-    tree([-0.55, -0.55], 1.2) +
-    box([-0.4, -0.2], [-0.36, -0.3], [5, 7], [WOOD, "#74492e", "#b57d52"]) +
-    flowers("#fff", [-0.7, -0.2], [-0.6, -0.25], [-0.24, -0.62], [-0.3, -0.55]) +
-    flowers(PINK, [-0.65, -0.22], [-0.22, -0.5]) +
-    peeking
+    tree([-0.8, -0.8], 1) +
+    tree([-0.82, -0.3], 0.9) +
+    tree([-0.3, -0.82], 0.9) +
+    shadow([a + 0.03, b + 0.05], 34) +
+    board([a - 0.2, a + 0.24], [b - 0.2, b + 0.24], 0, "#d98a7a") +
+    post(a - 0.1, b - 0.02, [4, 46]) +
+    post(a + 0.1, b - 0.1, [4, 24]) +
+    board([a - 0.02, a + 0.22], [b - 0.2, b + 0.04], 24, "#8cb8c9") +
+    cat([a + 0.11, b - 0.07, 28], 17, "#b9b6b4") +
+    post(a - 0.04, b + 0.14, [4, 14]) +
+    board([a - 0.16, a + 0.1], [b + 0.04, b + 0.24], 14, "#f2c46a") +
+    cat([a - 0.02, b + 0.15, 18], 17, "#f4a340") +
+    board([a - 0.2, a + 0.02], [b - 0.14, b + 0.08], 46, "#e6a3ad") +
+    cat([a - 0.09, b - 0.03, 50], 17, "#fff") +
+    flowers("#fff", [-0.7, -0.2], [-0.24, -0.62], [-0.2, -0.3]) +
+    flowers(PINK, [-0.62, -0.18], [-0.2, -0.5])
   );
 }
 
@@ -315,7 +336,7 @@ export const drawFront = () => lamp(0.62, 0.15);
 
 // 奥にあるものから順に描く
 export const plots: Record<Plot, { draw: () => string; center: Point }> = {
-  back: { draw: drawGrove, center: [-0.5, -0.5] },
+  back: { draw: drawTower, center: [-0.5, -0.5] },
   left: { draw: drawHouse, center: [-0.5, 0.5] },
   right: { draw: drawRink, center: [0.5, -0.5] },
   front: { draw: drawShop, center: [0.5, 0.5] },

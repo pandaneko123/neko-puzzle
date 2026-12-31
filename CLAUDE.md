@@ -1,6 +1,6 @@
 # このリポジトリのルール
 
-公開リポジトリのゲームサイト「ねこの遊び場」。「ねこの場所取り」「すべる猫」「森のかくれんぼ」「毛糸つなぎ」がある。画面はTypeScript + Astro、順位表のAPIはCloudflare Workers + Durable Objects（SQLite）。`main` にpushすると、Cloudflareが自動で本番に公開する。
+公開リポジトリのゲームサイト「ねこの遊び場」。「ねこの場所取り」「すべる猫」「森のかくれんぼ」「毛糸つなぎ」「ねこれんさ」がある。画面はTypeScript + Astro、順位表のAPIはCloudflare Workers + Durable Objects（SQLite）。`main` にpushすると、Cloudflareが自動で本番に公開する。
 
 ## コマンド
 - `pnpm dev`：ビルドして手元で起動する（http://localhost:8787）。画面を直したら起動し直す
@@ -9,6 +9,7 @@
 - `pnpm slides`：同じことを、すべる猫の問題で行う（`generate-slides.ts`）
 - `pnpm forests`：森のかくれんぼの森を、足りない分だけ後ろに足す（`generate-forests.ts`）
 - `pnpm yarns`：`pnpm puzzles` と同じことを、毛糸つなぎの問題で行う（`generate-yarns.ts`）
+- `pnpm chains`：ねこれんさの猫が来る順番を、足りない分だけ後ろに足す（`generate-chains.ts`）
 
 ## 構成
 - `src/pages/index.astro`：ゲームを選ぶ画面（猫の町）。動きは `src/scripts/town.ts`、絵は `src/lib/town.ts`
@@ -18,6 +19,7 @@
 - `src/pages/suberu/index.astro`、`src/scripts/suberu.ts`：すべる猫の見た目と動き。ルールは `src/lib/slide.ts`、最短の手数と難しさは `src/lib/slide-solve.ts`、盤面の絵は `src/lib/slide-art.ts`、途中経過は `src/lib/slide-progress.ts`、問題は `src/data/slides.json`（手で書き換えない）
 - `src/pages/mori/index.astro`、`src/scripts/mori.ts`：森のかくれんぼの見た目と動き。ルールは `src/lib/forest.ts`、途中経過は `src/lib/forest-progress.ts`、森は `src/data/forests.json`（手で書き換えない）。順位は時間ではなく回数で比べ、API と保存では `seconds` に回数を入れる
 - `src/pages/keito/index.astro`、`src/scripts/keito.ts`：毛糸つなぎの見た目と動き。ルールとなぞる処理は `src/lib/yarn.ts`、答えの数と手間は `src/lib/yarn-solve.ts`（問題作りとテスト用）、盤面の絵は `src/lib/yarn-art.ts`、途中経過は `src/lib/yarn-progress.ts`、問題は `src/data/yarns.json`（手で書き換えない）
+- `src/pages/rensa/index.astro`、`src/scripts/rensa.ts`：ねこれんさの見た目と動き。ルールと点の計算は `src/lib/chain.ts`、猫の絵は `src/lib/chain-art.ts`、途中経過は `src/lib/chain-progress.ts`、猫の来る順番は `src/data/chains.json`（手で書き換えない）。遊ぶたびに、その中から選ぶ。順位表は1つ（`puzzle` は `rensa`）で、最高点で比べ、API と保存では `seconds` に点を入れる。API は、順番と置き方から点を計算し直して確かめる。点の計算を変えると、載っている記録と比べられなくなる
 - `src/styles/game.css`、`src/components/`：ゲームの画面で共通の見た目と部品。直すと全ゲームに効く
 - `worker/index.ts`：順位表のAPIと保存。保存場所はゲームごとに別で、ねこの場所取りの `main` という名前を変えると記録が見えなくなる。表の形を変えるときは、本番の記録が残るように書く
 - `src/lib/record.ts`：記録の検証。画面とAPIの両方で使う

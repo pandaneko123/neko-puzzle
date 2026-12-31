@@ -12,8 +12,8 @@ const spots = (Object.keys(plots) as Plot[]).map((plot) => ({
 const labels = games.map(({ name, plot }) => {
   const [x, y] = centerOf(plot);
   const width = name.length * 13 + 24;
-  // 奥の林の名札は、道の猫を隠さないよう、木の上に出す
-  if (plot === "back") return { name, plot, width, x, y: y - 68 };
+  // 奥の名札は、道の猫を隠さないよう、キャットタワーの上に出す
+  if (plot === "back") return { name, plot, width, x, y: y - 117 };
   // 手前の店の名札は、店と猫を隠さないよう、島のふちに出す
   if (plot === "front") return { name, plot, width, x, y: y + 53 };
   // 店に重ならないよう、少し外へずらす

@@ -24,9 +24,13 @@
 
 同じ印の猫と毛糸玉を、毛糸が交わらないようにつなぐパズル。5×5から8×8まで、全40問。難しさは入門と星1〜7で示す。どの問題も答えは1つ。
 
+## ねこれんさ
+
+2匹1組の猫を箱に落とし、同じ猫を4匹つなげて消すパズル。上の猫が落ちて続けて消えると連鎖になり、点が大きく伸びる。猫は勝手に落ちてこないので、急がなくてよい。1回30組で、猫の来る順番は遊ぶたびに変わる。
+
 ## 順位表
 
-ニックネームを入れると、初めて解いたときの記録が順位表に載る。森のかくれんぼは回数、ほかは時間を比べる。順位はゲームごとに分かれている。
+ニックネームを入れると、記録が順位表に載る。ねこれんさは最高点、森のかくれんぼは初めて遊んだときの回数、ほかは初めて解いたときの時間を比べる。順位はゲームごとに分かれている。
 
 遊ぶ：https://neko-puzzle.pandaneko123.workers.dev
 
@@ -51,6 +55,6 @@ pnpm check
 
 ## 作り
 
-画面はAstro、順位表はCloudflare WorkersとDurable Objects（SQLite）。`main` に載せると自動で公開される。問題は `pnpm puzzles`、`pnpm slides`、`pnpm forests`、`pnpm yarns` で足し、`src/data/` に入れてある。
+画面はAstro、順位表はCloudflare WorkersとDurable Objects（SQLite）。`main` に載せると自動で公開される。問題は `pnpm puzzles`、`pnpm slides`、`pnpm forests`、`pnpm yarns`、`pnpm chains` で足し、`src/data/` に入れてある。
 
 AIエージェント（Claude Code）と一緒に開発している。ルールは [CLAUDE.md](CLAUDE.md)、要件は [docs/requirements.md](docs/requirements.md)。
