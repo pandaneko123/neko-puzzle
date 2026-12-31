@@ -155,14 +155,13 @@ function render() {
   nextButton.disabled = index === puzzles.length - 1;
   nextButton.classList.toggle("ready", progress.solved);
   clearBand.hidden = !(visible && progress.solved);
-  element("clear-time").textContent = formatTime(progress.seconds);
   clearNextButton.hidden = nextButton.disabled;
   undoButton.disabled = history.length === 0 || progress.solved;
   resetButton.disabled = progress.paused || progress.cells === emptyCells(rooms.length);
 
   const best = progress.best === null ? "" : `最速 ${formatTime(progress.best)}`;
   const text = progress.solved
-    ? `クリア！ ${best}`
+    ? "クリア！"
     : clashing.size > 0
       ? "場所を取り合っている猫がいます"
       : best;

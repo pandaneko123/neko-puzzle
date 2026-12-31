@@ -70,8 +70,8 @@ function labelForest(number: number, target: ForestProgress) {
 }
 
 function messageText(steps: number | undefined, hints: number, found: number): string {
-  const { taps, fewest } = progress;
-  if (found === CATS) return `最少 ${formatCount(fewest!)}`;
+  const { taps } = progress;
+  if (found === CATS) return "3匹とも見つけた！";
   if (steps !== undefined) return `ここから${steps}歩。黄色の${hints === 1 ? "所" : "どれか"}にいる！`;
   if (found > 0) return `見つけた！ 次の猫がかくれた。あと${CATS - found}匹`;
   return taps.length === 0 ? "猫が1匹かくれている。好きな草むらを押そう" : "";
@@ -121,7 +121,6 @@ function render() {
   nextButton.classList.toggle("ready", solved);
   resetButton.disabled = !solved;
   clearBand.hidden = !solved;
-  element("clear-time").textContent = formatCount(progress.taps.length);
   clearNextButton.hidden = nextButton.disabled;
 }
 

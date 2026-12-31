@@ -127,7 +127,7 @@ function messageText(): string {
   const { solved, best, fewest, path } = progress;
   const record = best === null ? "" : `最速 ${formatTime(best)}・最少 ${fewest}手`;
   if (solved) {
-    return `つかまえた！ ${path.length === solution.moves ? "最短！ " : ""}${record}`;
+    return `つかまえた！${path.length === solution.moves ? " 最短！" : ""}`;
   }
   if (hasFallen(place())) return "";
   if (movesSinceStuck(board, path, solution) > STUCK_MOVES) {
@@ -190,7 +190,6 @@ function render(cells: number[] = [], time = 0) {
   nextButton.classList.toggle("ready", progress.solved);
   clearBand.hidden = !(visible && progress.solved);
   fallenBand.hidden = !(visible && fallen);
-  element("clear-time").textContent = formatTime(progress.seconds);
   clearNextButton.hidden = nextButton.disabled;
   for (const button of padButtons) button.disabled = !isPlaying() || fallen;
   resetButton.disabled = progress.paused || progress.path === "";

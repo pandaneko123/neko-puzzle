@@ -216,7 +216,6 @@ function render() {
   nextButton.disabled = index === boards.length - 1;
   nextButton.classList.toggle("ready", cleared);
   clearBand.hidden = !(visible && cleared);
-  element("clear-time").textContent = formatTime(progress.seconds);
   clearNextButton.hidden = nextButton.disabled;
   const moved = visible && !busy && progress.moves !== "";
   undoButton.disabled = !moved || progress.solved;
@@ -251,6 +250,7 @@ function rebuild() {
 /** 動かしていないときに出す文 */
 function restingText(): string {
   if (isFailed()) return "おしい！ 1手戻すか、はじめからやってみよう";
+  if (progress.solved) return "ぜんぶ消えた！";
   if (progress.best !== null) return `最速 ${formatTime(progress.best)}`;
   if (!isPlaying() || state.step > 0) return "";
   return puzzle.pairs.length > 1 ? "次に来る猫も見て、先に考えよう" : "置く所を決めて「落とす」";
@@ -323,7 +323,7 @@ async function dropPair() {
   takePair();
   if (progress.solved) celebrate(sparks, COLS * CELL, top);
   const chain = waves.length > 0 ? `${waves.length}連鎖` : "";
-  if (progress.solved) setMessage(`ぜんぶ消えた！ 最速 ${formatTime(progress.best!)}`);
+  if (progress.solved) setMessage("ぜんぶ消えた！");
   else setMessage(isFailed() ? restingText() : chain);
 }
 

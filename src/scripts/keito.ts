@@ -122,8 +122,8 @@ function describeCursor(): string {
 
 function messageText(): string {
   const { solved, best } = progress;
-  const record = best === null ? "" : `最速 ${formatTime(best)}`;
-  return solved ? `ぜんぶつながった！ ${record}` : record;
+  if (solved) return "ぜんぶつながった！";
+  return best === null ? "" : `最速 ${formatTime(best)}`;
 }
 
 // 同じ文を読み上げ直さないよう、変わったときだけ書き換える
@@ -187,7 +187,6 @@ function render() {
   nextButton.disabled = index === boards.length - 1;
   nextButton.classList.toggle("ready", progress.solved);
   clearBand.hidden = !(visible && progress.solved);
-  element("clear-time").textContent = formatTime(progress.seconds);
   clearNextButton.hidden = nextButton.disabled;
   resetButton.disabled = progress.paused || progress.lines.every(({ length }) => length < 2);
   setText(element("message"), messageText());
