@@ -1,5 +1,12 @@
-{/* 問題の画面でだけ「メニューへ」を出す */}
-<button id="to-menu" class="roof-button" type="button">メニューへ</button>
+---
+interface Props {
+  /** 問題の画面でだけ出す「メニューへ」を、屋根に置くか */
+  menu?: boolean;
+}
+const { menu = true } = Astro.props;
+---
+
+{menu && <button id="to-menu" class="roof-button" type="button">メニューへ</button>}
 <a class="roof-button" href="/">町へもどる</a>
 
 <style>

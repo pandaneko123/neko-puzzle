@@ -264,7 +264,8 @@ startButton.addEventListener("click", () => {
   focusCell(0);
 });
 
-autoCheck.checked = read(AUTO_KEY) === "1";
+// 自分でオフにした人だけ、オフのままにする
+autoCheck.checked = read(AUTO_KEY) !== "0";
 autoCheck.addEventListener("change", () => {
   write(AUTO_KEY, autoCheck.checked ? "1" : "0");
   render();
