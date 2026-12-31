@@ -269,10 +269,21 @@ const pad = [
     transform-origin: 50% 60%;
   }
   #skater[data-fallen] use {
-    rotate: 200deg;
+    rotate: 400deg;
     scale: 0.1;
     opacity: 0;
-    transition: 0.4s var(--wait, 0ms) ease-in;
+    transition-timing-function: ease-in;
+    /* 小さくなるところが見えるよう、薄くするのは最後だけにする */
+    transition-property: rotate, scale, opacity;
+    transition-duration: var(--fall), var(--fall), calc(var(--fall) * 0.3);
+    transition-delay: var(--wait, 0ms), var(--wait, 0ms), calc(var(--wait, 0ms) + var(--fall) * 0.7);
+  }
+  #fallen:not([hidden]) {
+    animation-delay: var(--wait, 0ms);
+  }
+  /* 帯が見えてから少しのあいだまで、押せなくする */
+  #fallen-reset {
+    animation-duration: calc(var(--wait, 0ms) + 0.7s);
   }
   @media (prefers-reduced-motion: reduce) {
     #skater[data-fallen] use {

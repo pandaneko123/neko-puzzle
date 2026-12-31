@@ -32,6 +32,8 @@ const SWIPE = 24;
 const FIRST_CELL = 160;
 /** 進んだ割合が時間の2乗になる曲線（加速度が一定） */
 const ACCELERATE = "cubic-bezier(.3333, 0, .6667, .3333)";
+/** 猫が穴に落ちきるまでの時間（ms） */
+const FALL = 1000;
 
 const element = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const world = element("world");
@@ -172,6 +174,9 @@ function render(cells: number[] = [], time = 0) {
   if (visible) skater.style.transform = spotOf(now.cell);
   skater.toggleAttribute("data-fallen", fallen);
   skater.style.setProperty("--wait", `${time}ms`);
+  skater.style.setProperty("--fall", `${FALL}ms`);
+  // 落ちきるのを見せてから、帯を出す。動きがないときは、すぐに出す
+  fallenBand.style.setProperty("--wait", `${time > 0 ? time + FALL : 0}ms`);
   // 最後にすべった向きを向く。すべる前は正面
   skater.querySelector("use")!.setAttribute("href", `#cat-${progress.path.at(-1) ?? "d"}`);
 
