@@ -378,9 +378,9 @@ element("first").addEventListener("click", () => {
   puzzleButtons[0].click();
 });
 
-// スタートを押したときから数え始め、中断中と、ほかのタブを見ているあいだは止める
+// スタートを押したときから数え始め、中断中、穴に落ちてからやり直すまで、ほかのタブを見ているあいだは止める
 setInterval(() => {
-  if (!isPlaying() || document.hidden) return;
+  if (!isPlaying() || hasFallen(place()) || document.hidden) return;
   progress.seconds++;
   element("time").textContent = formatTime(progress.seconds);
   save();
