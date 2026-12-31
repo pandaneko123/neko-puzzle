@@ -19,27 +19,19 @@ import { choices, solve } from "../src/lib/chain-solve.ts";
 const SEED = 20261231;
 /** 1つの列に、はじめから積む猫の上限 */
 const HEIGHT = 5;
-// そのお題、組の数、星の問題を、全部で count 問にする。
+// その組の数と星の問題を、全部で count 問にする。
 // chain は解くのに必要な連鎖の数、cats ははじめから積む猫の数の範囲
-type Plan = { stars: number; goal: number; pairs: number; count: number; chain: number; cats: [number, number] };
+type Plan = { stars: number; pairs: number; count: number; chain: number; cats: [number, number] };
 const PLAN: Plan[] = [
-  { stars: 0, goal: 0, pairs: 1, count: 1, chain: 1, cats: [2, 7] },
-  { stars: 0, goal: 2, pairs: 1, count: 2, chain: 2, cats: [6, 11] },
-  { stars: 0, goal: 0, pairs: 1, count: 2, chain: 2, cats: [6, 11] },
-  { stars: 1, goal: 2, pairs: 2, count: 2, chain: 2, cats: [5, 10] },
-  { stars: 1, goal: 0, pairs: 2, count: 3, chain: 2, cats: [4, 10] },
-  { stars: 2, goal: 3, pairs: 2, count: 2, chain: 3, cats: [9, 14] },
-  { stars: 2, goal: 0, pairs: 2, count: 3, chain: 2, cats: [6, 12] },
-  { stars: 3, goal: 3, pairs: 2, count: 2, chain: 3, cats: [9, 15] },
-  { stars: 3, goal: 0, pairs: 2, count: 3, chain: 3, cats: [8, 14] },
-  { stars: 4, goal: 3, pairs: 3, count: 2, chain: 3, cats: [7, 13] },
-  { stars: 4, goal: 0, pairs: 3, count: 3, chain: 2, cats: [6, 12] },
-  { stars: 5, goal: 4, pairs: 3, count: 2, chain: 4, cats: [11, 17] },
-  { stars: 5, goal: 0, pairs: 3, count: 3, chain: 3, cats: [7, 14] },
-  { stars: 6, goal: 4, pairs: 4, count: 2, chain: 4, cats: [9, 16] },
-  { stars: 6, goal: 0, pairs: 4, count: 3, chain: 3, cats: [6, 14] },
-  { stars: 7, goal: 4, pairs: 4, count: 2, chain: 4, cats: [9, 17] },
-  { stars: 7, goal: 0, pairs: 4, count: 3, chain: 3, cats: [7, 15] },
+  { stars: 0, pairs: 1, count: 1, chain: 1, cats: [2, 7] },
+  { stars: 0, pairs: 1, count: 5, chain: 2, cats: [6, 11] },
+  { stars: 1, pairs: 2, count: 5, chain: 2, cats: [4, 10] },
+  { stars: 2, pairs: 2, count: 5, chain: 2, cats: [6, 12] },
+  { stars: 3, pairs: 2, count: 5, chain: 3, cats: [8, 14] },
+  { stars: 4, pairs: 3, count: 5, chain: 2, cats: [6, 12] },
+  { stars: 5, pairs: 3, count: 5, chain: 3, cats: [7, 14] },
+  { stars: 6, pairs: 4, count: 5, chain: 3, cats: [6, 14] },
+  { stars: 7, pairs: 4, count: 5, chain: 3, cats: [7, 15] },
 ];
 
 let seed = 0;
@@ -53,8 +45,8 @@ function random(): number {
 const int = (count: number) => Math.floor(random() * count);
 const between = (min: number, max: number) => min + int(max - min + 1);
 
-/** 最後の1組でお題を達成できる箱を、でたらめに作る。できなければ null */
-function lastStep({ goal, pairs, chain, cats: [min, max] }: Plan): Puzzle | null {
+/** 最後の1組で全部消せる箱を、でたらめに作る。できなければ null */
+function lastStep({ pairs, chain, cats: [min, max] }: Plan): Puzzle | null {
   // 手前の組の分だけ、多めに積む
   const total = between(min, max) + pairs * 2;
   const kinds = [...KINDS].sort(() => random() - 0.5);
@@ -76,7 +68,7 @@ function lastStep({ goal, pairs, chain, cats: [min, max] }: Plan): Puzzle | null
     cols[col] += kind;
   }
   if (joined(cols).length > 0) return null;
-  const puzzle = { goal, cols, pairs: [pair] };
+  const puzzle = { cols, pairs: [pair] };
   const done = choices(puzzle, newState(puzzle)).some(
     (choice) => choice.next.solved && choice.chain >= chain,
   );
@@ -84,7 +76,7 @@ function lastStep({ goal, pairs, chain, cats: [min, max] }: Plan): Puzzle | null
 }
 
 /** 列の上にある2匹を1組にして、1手前に戻す */
-function rewind({ goal, cols, pairs }: Puzzle): Puzzle | null {
+function rewind({ cols, pairs }: Puzzle): Puzzle | null {
   const first = int(COLS);
   const second = random() < 0.4 ? first : first + 1;
   if (second >= COLS) return null;
@@ -95,11 +87,11 @@ function rewind({ goal, cols, pairs }: Puzzle): Puzzle | null {
     pair = next[col].at(-1) + pair;
     next[col] = next[col].slice(0, -1);
   }
-  return joined(next).length > 0 ? null : { goal, cols: next, pairs: [pair, ...pairs] };
+  return joined(next).length > 0 ? null : { cols: next, pairs: [pair, ...pairs] };
 }
 
 /** 左右の向き、猫の種類、組の中の並びを区別しない名前 */
-function shapeOf({ goal, cols, pairs }: Puzzle): string {
+function shapeOf({ cols, pairs }: Puzzle): string {
   const names = [cols, cols.toReversed()].map((box) => {
     const seen: string[] = [];
     const rename = (text: string) =>
@@ -110,13 +102,11 @@ function shapeOf({ goal, cols, pairs }: Puzzle): string {
         })
         .join("");
     const boxName = box.map(rename).join(".");
-    return `${goal}_${boxName}_${pairs.map((pair) => [...rename(pair)].sort().join("")).join(".")}`;
+    return `${boxName}_${pairs.map((pair) => [...rename(pair)].sort().join("")).join(".")}`;
   });
   return names.sort()[0];
 }
 
-/** 解き終えたあとに残る猫の数。解くのに関係のない猫が多すぎないかを見る */
-const leftover = (puzzle: Puzzle, answer: string) => replay(puzzle, answer)!.cols.join("").length;
 /** 動かさずに「落とす」を押すだけで解けるか */
 const isTooEasy = (puzzle: Puzzle) =>
   replay(puzzle, moveToText({ col: START_COL, turn: 0 }).repeat(puzzle.pairs.length))?.solved;
@@ -127,15 +117,9 @@ const chains: Chain[] = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")
 const shapes = new Set(chains.map(({ board }) => shapeOf(parsePuzzle(board))));
 
 for (const plan of PLAN) {
-  const same = ({ board, chance }: Chain) => {
-    const { goal, pairs } = parsePuzzle(board);
-    return goal === plan.goal && pairs.length === plan.pairs && chainStars(chance) === plan.stars;
-  };
-  // 1問目だけは1連鎖で解けるので、同じ形の2連鎖の問題と分けて数える
-  const count = PLAN.filter(
-    ({ stars, goal, pairs }) => stars === plan.stars && goal === plan.goal && pairs === plan.pairs,
-  ).reduce((sum, other) => sum + (PLAN.indexOf(other) <= PLAN.indexOf(plan) ? other.count : 0), 0);
-  while (chains.filter(same).length < count) {
+  const same = ({ board, chance }: Chain) =>
+    parsePuzzle(board).pairs.length === plan.pairs && chainStars(chance) === plan.stars;
+  while (chains.filter(same).length < plan.count) {
     seed = SEED + chains.length * 1009;
     for (let tried = 1; ; tried++) {
       let puzzle = lastStep(plan);
@@ -148,7 +132,7 @@ for (const plan of PLAN) {
       const found = solve(puzzle, plan.stars === 0 ? 3 : 40);
       if (!found || found.fewest !== plan.pairs || chainStars(found.chance) !== plan.stars) continue;
       if (plan.chain === 1 ? found.chain !== 1 : found.chain < plan.chain) continue;
-      if (leftover(puzzle, found.answer) > 4 || isTooEasy(puzzle)) continue;
+      if (isTooEasy(puzzle)) continue;
       const board = puzzleToText(puzzle);
       shapes.add(shapeOf(puzzle));
       chains.push({ board, chance: found.chance });

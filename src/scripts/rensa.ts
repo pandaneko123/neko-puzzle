@@ -7,18 +7,17 @@ import {
   START_COL,
   chainStars,
   drop,
-  goalText,
   landing,
   moveToText,
   parsePuzzle,
   removeCells,
   replay,
-  type Cell,
 } from "../lib/chain";
 import { CATS, CELL, drawFace, drawLinks, placeOf } from "../lib/chain-art";
 import { newChainProgress, parseChainProgress, type ChainProgress } from "../lib/chain-progress";
 import { formatTime, suspend } from "../lib/progress";
 import { starLabel } from "../lib/puzzle";
+import { celebrate, pop, squash } from "./rensa-effects";
 import { startRanking } from "./ranking";
 import { read, write } from "./storage";
 
@@ -27,6 +26,8 @@ const CURRENT_KEY = "rensa:current";
 const HAND_Y = [42, 22, 2, 22];
 /** 猫が落ちるのを見せる時間（ミリ秒）。ページの transition に合わせる */
 const FALL = 260;
+/** 落ちた猫が、つぶれて戻るのを見せる時間（ミリ秒） */
+const LAND = 180;
 
 const element = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const shape = (id: string) => document.querySelector<SVGGraphicsElement>(`#${id}`)!;
@@ -35,11 +36,11 @@ const menu = element("menu");
 const game = element("game");
 const box = shape("board");
 const cats = shape("cats");
+const sparks = shape("sparks");
 const cover = element("cover");
 const startButton = element<HTMLButtonElement>("start");
 const tabs = [...menu.querySelectorAll<HTMLButtonElement>(".tabs button")];
 const puzzleButtons = [...menu.querySelectorAll<HTMLButtonElement>(".puzzle")];
-const chainText = element("chain");
 const clearBand = element("clear");
 const clearNextButton = element<HTMLButtonElement>("clear-next");
 const message = element("message");
@@ -97,7 +98,7 @@ const isVisible = () => progress.started && !progress.paused;
 const isPlaying = () => isVisible() && !progress.solved;
 /** 今の組を動かせるか */
 const canMove = () => isPlaying() && !busy && state.step < puzzle.pairs.length;
-/** 組を使い切っても、お題を達成できなかったか */
+/** 組を使い切っても、猫が残ったか */
 const isFailed = () => isPlaying() && !busy && state.step >= puzzle.pairs.length;
 
 /** メニューで、一度でも解いた問題には✓、中断した問題には「中断」を付ける */
@@ -123,7 +124,7 @@ function moveCat(cat: SVGGElement, x: number, y: number) {
 function createCat(kind: string): SVGGElement {
   const cat = document.createElementNS("http://www.w3.org/2000/svg", "g");
   cat.dataset.id = "";
-  cat.innerHTML = drawFace(kind);
+  cat.innerHTML = `<g class="body">${drawFace(kind)}</g>`;
   cats.append(cat);
   return cat;
 }
@@ -240,7 +241,7 @@ function rebuild() {
   busy = false;
   state = replay(puzzle, progress.moves)!;
   cats.replaceChildren();
-  chainText.hidden = true;
+  sparks.replaceChildren();
   boxed = isVisible() ? state.cols.map((column) => [...column].map(createCat)) : [];
   settleCats();
   takePair();
@@ -256,18 +257,6 @@ function restingText(): string {
 }
 
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
-
-/** 1回の連鎖を見せる */
-async function showWave(gone: Cell[], chain: number, cols: string[]) {
-  shape("links").innerHTML = "";
-  for (const [c, row] of gone) {
-    boxed[c][row].innerHTML = drawFace(cols[c][row], true);
-    boxed[c][row].dataset.gone = "";
-  }
-  chainText.textContent = `${chain}連鎖！`;
-  chainText.hidden = chain < 2;
-  await wait(chain < 2 ? 500 : 650);
-}
 
 async function dropPair() {
   if (!canMove()) return;
@@ -300,25 +289,41 @@ async function dropPair() {
   render();
   settleCats();
   await wait(FALL);
+  squash(falling);
+  if (waves.length > 0) await wait(LAND);
 
   for (const [i, gone] of waves.entries()) {
     if (mine !== opened) return;
-    await showWave(gone, i + 1, cols);
+    shape("links").innerHTML = "";
+    const popping = gone.map(([c, row]) => {
+      const cat = boxed[c][row];
+      const kind = cols[c][row];
+      cat.querySelector(".body")!.innerHTML = drawFace(kind, true);
+      return { cat, kind, spot: placeOf(c, row, ROWS, top) };
+    });
+    await pop(box, sparks, popping, i + 1, COLS * CELL);
     if (mine !== opened) return;
-    const vanished = new Set(gone.map(([c, row]) => boxed[c][row]));
+    const vanished = new Set(popping.map(({ cat }) => cat));
+    // 消えた猫より上にいた猫は、このあと落ちる
+    const dropping = boxed.flatMap((column) =>
+      column.filter((cat, row) => !vanished.has(cat) && column.slice(0, row).some((below) => vanished.has(below))),
+    );
     boxed = boxed.map((column) => column.filter((cat) => !vanished.has(cat)));
     for (const cat of vanished) cat.remove();
     cols = removeCells(cols, gone);
-    chainText.hidden = true;
     settleCats();
+    if (dropping.length === 0) continue;
     await wait(FALL);
+    squash(dropping);
+    await wait(LAND);
   }
   if (mine !== opened) return;
 
   busy = false;
   takePair();
+  if (progress.solved) celebrate(sparks, COLS * CELL, top);
   const chain = waves.length > 0 ? `${waves.length}連鎖` : "";
-  if (progress.solved) setMessage(`${chain}で達成！ 最速 ${formatTime(progress.best!)}`);
+  if (progress.solved) setMessage(`ぜんぶ消えた！ 最速 ${formatTime(progress.best!)}`);
   else setMessage(isFailed() ? restingText() : chain);
 }
 
@@ -394,7 +399,7 @@ function open(nextIndex: number) {
   write(CURRENT_KEY, board);
 
   const stars = starsOf(index);
-  element("goal").textContent = `お題：${goalText(puzzle)}`;
+  element("goal").textContent = `${puzzle.pairs.length}組で、猫を全部消そう`;
   element("stars").textContent = starLabel(stars);
   element("stars").setAttribute(
     "aria-label",

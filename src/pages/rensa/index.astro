@@ -36,7 +36,7 @@ const HAND = 88;
 
 <BaseLayout
   title="ねこれんさ"
-  description={`同じ猫を${JOIN}匹つなげて消し、決まった組でお題を達成するパズル。全${chains.length}問。`}
+  description={`同じ猫を${JOIN}匹つなげて消し、箱を空にするパズル。全${chains.length}問。`}
 >
   <CatSymbols />
   <div id="world" class="world">
@@ -87,8 +87,8 @@ const HAND = 88;
           }
         </div>
         <h3>落ちてきた猫が続けて消えると「連鎖」</h3>
-        <h3 class="last">決まった組を落として、お題を達成しよう</h3>
-        <p>お題は「猫を全部消そう」「3連鎖しよう」など。次に来る猫は、最後まで見える</p>
+        <h3 class="last">決まった組を落として、猫を全部消そう</h3>
+        <p>次に来る猫は、最後まで見える</p>
         <p>猫は勝手に落ちない。何度でも戻せる</p>
         <button id="first" type="button">1問目を遊ぶ</button>
       </section>
@@ -114,10 +114,10 @@ const HAND = 88;
             <g id="links"></g>
             <g id="ghosts"></g>
             <g id="cats"></g>
+            <g id="sparks"></g>
           </svg>
           <div id="side" class="side"></div>
         </div>
-        <p id="chain" class="chain" aria-hidden="true" hidden></p>
         <div id="cover" class="cover" hidden>
           <button id="start" type="button">スタート</button>
           <p id="cover-note">押すと箱が見えて、時間が動きます</p>
@@ -209,9 +209,17 @@ const HAND = 88;
   #cats :global(g[data-hand]) {
     transition: transform 0.1s;
   }
-  #cats :global(g[data-gone]) {
-    opacity: 0;
-    transition: opacity 0.25s 0.2s;
+  /* 足元を中心に、つぶれたり、のびたりする */
+  #cats :global(.body) {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+  }
+  /* はじけた肉球や星が、箱の外へも飛ぶようにする */
+  #board {
+    overflow: visible;
+  }
+  #sparks {
+    pointer-events: none;
   }
   .side {
     display: grid;
@@ -251,18 +259,6 @@ const HAND = 88;
   .side[data-many] :global(svg) {
     flex: none;
     width: 1.3rem;
-  }
-  .chain {
-    position: absolute;
-    inset: 36% 4.5rem auto 0;
-    margin: 0;
-    -webkit-text-stroke: 7px #fff;
-    paint-order: stroke fill;
-    font-size: 2rem;
-    font-weight: 700;
-    line-height: 1.2;
-    text-align: center;
-    pointer-events: none;
   }
   .message {
     margin-block: 0.375rem;

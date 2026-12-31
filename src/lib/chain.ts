@@ -1,7 +1,6 @@
 // 「ねこれんさ」のルール。画面、問題作り、テストで使うので、画面に依存させない。
 //
-// 問題は「お題_箱_組」の文字列。例：0_.cb.cbba..ac._aabc
-// お題は、0なら全部消す、2以上ならその数だけ連鎖する。
+// 問題は「箱_組」の文字列。例：.cb.cbba..ac._aabc
 // 箱は、列を「.」で区切り、下から上へ猫の種類を並べたもの。組は、2文字で1組。
 
 export const COLS = 6;
@@ -13,8 +12,6 @@ export const KINDS = "abcd";
 export const JOIN = 4;
 
 export type Puzzle = {
-  /** 0なら全部消す、2以上ならその数だけ連鎖する */
-  goal: number;
   cols: string[];
   pairs: string[];
 };
@@ -30,14 +27,11 @@ export type ChainState = {
 };
 
 export function parsePuzzle(text: string): Puzzle {
-  const [goal, box, pairs] = text.split("_");
-  return { goal: Number(goal), cols: box.split("."), pairs: pairs.match(/../g)! };
+  const [box, pairs] = text.split("_");
+  return { cols: box.split("."), pairs: pairs.match(/../g)! };
 }
-export const puzzleToText = ({ goal, cols, pairs }: Puzzle) =>
-  `${goal}_${cols.join(".")}_${pairs.join("")}`;
-
-export const goalText = ({ goal, pairs }: Puzzle) =>
-  `${pairs.length}組で、${goal === 0 ? "猫を全部消そう" : `${goal}連鎖しよう`}`;
+export const puzzleToText = ({ cols, pairs }: Puzzle) =>
+  `${cols.join(".")}_${pairs.join("")}`;
 
 // 置き方は a〜x の1文字にして、順に並べて残す
 const FIRST_CODE = "a".charCodeAt(0);
@@ -105,14 +99,14 @@ export function settle(cols: string[]): { cols: string[]; waves: Cell[][] } {
 export const newState = ({ cols }: Puzzle): ChainState => ({ cols, step: 0, solved: false });
 
 /** 1組落とす。解けたあとか、組がないか、置けない所なら null */
-export function drop({ goal, pairs }: Puzzle, state: ChainState, move: Move) {
+export function drop({ pairs }: Puzzle, state: ChainState, move: Move) {
   if (state.solved || state.step >= pairs.length) return null;
   const land = landing(state.cols, pairs[state.step], move);
   if (!land) return null;
   const placed = [...state.cols];
   for (const [col, kind] of land) placed[col] += kind;
   const { cols, waves } = settle(placed);
-  const solved = goal === 0 ? cols.every((column) => column === "") : waves.length >= goal;
+  const solved = cols.every((column) => column === "");
   return { land, waves, next: { cols, step: state.step + 1, solved } };
 }
 

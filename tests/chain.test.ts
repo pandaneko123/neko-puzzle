@@ -7,7 +7,6 @@ import {
   START_COL,
   chainStars,
   drop,
-  goalText,
   joined,
   landing,
   moveToText,
@@ -23,7 +22,7 @@ import { solve } from "../src/lib/chain-solve";
 /** 足りない列を空にして、箱を作る */
 const box = (...cols: string[]) => Array.from({ length: COLS }, (_, i) => cols[i] ?? "");
 /** 2組で全部消す問題。3列目と4列目に、横向きに2回落とすと解ける */
-const puzzle = parsePuzzle("0_..ab.ab.._bbaa");
+const puzzle = parsePuzzle("..ab.ab.._bbaa");
 const flat = moveToText({ col: 2, turn: 1 });
 
 describe("消え方", () => {
@@ -69,27 +68,18 @@ describe("組の置き方", () => {
   });
 });
 
-describe("お題", () => {
+describe("正解", () => {
   it("問題の文字列を読み、同じ文字列に戻せる", () => {
-    expect(puzzle).toEqual({ goal: 0, cols: box("", "", "ab", "ab"), pairs: ["bb", "aa"] });
-    expect(puzzleToText(puzzle)).toBe("0_..ab.ab.._bbaa");
-    expect(goalText(puzzle)).toBe("2組で、猫を全部消そう");
-    expect(goalText({ ...puzzle, goal: 3 })).toBe("2組で、3連鎖しよう");
+    expect(puzzle).toEqual({ cols: box("", "", "ab", "ab"), pairs: ["bb", "aa"] });
+    expect(puzzleToText(puzzle)).toBe("..ab.ab.._bbaa");
   });
 
-  it("全部消すお題は、箱が空になると達成。そのあとは落とせない", () => {
+  it("箱が空になると正解。そのあとは落とせない", () => {
     const half = drop(puzzle, newState(puzzle), { col: 2, turn: 1 })!;
     expect(half.next).toEqual({ cols: box("", "", "a", "a"), step: 1, solved: false });
     const done = drop(puzzle, half.next, { col: 2, turn: 1 })!;
     expect(done.next.solved).toBe(true);
     expect(drop(puzzle, done.next, { col: 0, turn: 0 })).toBeNull();
-  });
-
-  it("連鎖のお題は、1組で決まった数だけ連鎖すると達成。消えた回数の合計ではない", () => {
-    const twice = { ...puzzle, goal: 2 };
-    expect(replay(twice, flat + flat)!.solved).toBe(false);
-    const chain = parsePuzzle("2_.bbb.aaab..._aabb");
-    expect(replay(chain, moveToText({ col: 3, turn: 0 }))!.solved).toBe(true);
   });
 
   it("組を使い切ったら落とせない。置けない所や知らない文字があれば読まない", () => {
@@ -116,7 +106,7 @@ function slowAnswers(text: string): string[] {
 describe("置き方を全部試す処理", () => {
   it("同じ箱になる置き方は、1つと数える", () => {
     // 同じ種類の組は、縦が6通り、横が5通り。そのうち、左の2列に触れる4通りで消える
-    const found = solve(parsePuzzle("0_aa....._aa"))!;
+    const found = solve(parsePuzzle("aa....._aa"))!;
     expect(found).toMatchObject({ ways: 4, fewest: 1, chain: 1 });
     expect(found.chance).toBeCloseTo(4 / 11);
     expect(solve(puzzle)).toMatchObject({ fewest: 2 });
@@ -140,13 +130,13 @@ it.each([
 
 /** 問題の印（SHA-256の先頭8文字）。問題を足したら書き足す。公開した問題の印は消さない */
 const PUBLISHED = `
-  9367ab8d bfed4631 9115bfd5 2a7166e8 7ee509d1 1b94ef73
-  e3a93910 131521a2 04bae4b5 0b25618c 5c2a3cd3 c95fa272
-  bbe818d2 6c5a53ac d507b0d2 1eff649f 1a2c9642 e9d05b99
-  c470091f b8dcd0db 0e149755 23918750 d94cc9fc e962763a
-  dd4bb9ad 56bb0808 2c155a31 e0f11c22 d53997ea 8fe8ff02
-  b6ec6de5 9dfe5846 dbef9611 a6b46d0c 4cda03a1 fc22b385
-  25bb2e82 8efd9967 a84536a6 287ec34d
+  13fd1c9e 03b1d1f6 1624743e eee7ecad e54a15ca 2baaae30
+  050b2bd2 9727da42 4aad6f74 db945b8f 4c76fec0 aa4b2ea8
+  d8a0bb94 1fb1e897 9b32ac7d 967fa422 e71daf38 a68e8358
+  52bc1605 cc515f5e 358da9a2 9637d177 563f70ea 40681184
+  4b4b204a a6f68378 8da212fa 98fa84dc e8329019 ef7a45ea
+  8bf0355c 2de61c1b 4e8f66ab 3ede35ac 52287d27 48c9ce41
+  289fb93c 0d2a656c e303f22b 9f45fbfe
 `.trim().split(/\s+/);
 
 describe("収録した問題", () => {
@@ -175,12 +165,12 @@ describe("収録した問題", () => {
       ),
     );
     const shapeOf = (text: string) => {
-      const { goal, cols, pairs } = parsePuzzle(text);
+      const { cols, pairs } = parsePuzzle(text);
       return orders
         .flatMap((order) => {
           const rename = (cats: string) => cats.replace(/./g, (kind) => order["abcd".indexOf(kind)]);
           const names = pairs.map((pair) => [...rename(pair)].toSorted().join("")).join();
-          return [cols, cols.toReversed()].map((list) => `${goal} ${list.map(rename)} ${names}`);
+          return [cols, cols.toReversed()].map((list) => `${list.map(rename)} ${names}`);
         })
         .toSorted()[0];
     };
@@ -196,7 +186,7 @@ describe("収録した問題", () => {
     "%i問目は形が正しく、ちょうどの組で解け、解ける割合が合っている",
     (number, { board: text, chance }) => {
       // 順位を読むURLに、そのまま入れられる文字だけを使う
-      expect(text).toMatch(/^[0234]_[a-d]*(\.[a-d]*){5}_([a-d]{2}){1,4}$/);
+      expect(text).toMatch(/^[a-d]*(\.[a-d]*){5}_([a-d]{2}){1,4}$/);
       const target = parsePuzzle(text);
       expect(joined(target.cols)).toEqual([]);
       const found = solve(target)!;
@@ -253,7 +243,7 @@ describe("途中経過の読み込み", () => {
     expect(parseChainProgress(JSON.stringify(saved), text)).toEqual(saved);
   });
 
-  it("お題を達成していれば、解けた状態で読む", () => {
+  it("全部消えていれば、解けた状態で読む", () => {
     const progress = parseChainProgress(JSON.stringify({ ...saved, moves: flat + flat }), text);
     expect(progress).toMatchObject({ solved: true, paused: false });
   });

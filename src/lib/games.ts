@@ -25,7 +25,7 @@ export const games: Game[] = [
   },
   {
     name: "ねこれんさ",
-    note: "同じ猫を4匹つなげて消し、お題を達成するパズル",
+    note: "同じ猫を4匹つなげて、箱の猫を全部消すパズル",
     href: "/rensa/",
     plot: "back",
   },
