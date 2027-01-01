@@ -79,7 +79,7 @@ const pad = [
   <div id="world" class="world">
     <header class="roof">
       <svg viewBox="0 0 390 168" preserveAspectRatio="xMidYMax slice" aria-hidden="true" style="--fur:#c9c6c4">
-        <circle class="moon" cx="52" cy="50" r="17" fill="#ffe9a8"></circle>
+        <circle cx="52" cy="50" r="17" fill="#ffe9a8"></circle>
         <g transform="translate(0 -14)">
           <path class="hills" d="M0 168V104q60-24 130-6t140-4 120 6v68Z" fill="#dfeef3"></path>
           <use href="#pine" x="18" y="52" width="40" height="56"></use>
@@ -221,10 +221,6 @@ const pad = [
     --plaster: #f7fcfe;
     --ground: #cfe3ea;
     --ground-edge: #f4fafc;
-  }
-  /* 「メニューへ」の下から、はみ出して見えるため */
-  .world[data-game] .moon {
-    display: none;
   }
   /* 広い画面では、丘が途中で切れるので消す */
   @media (min-width: 30.01rem) {

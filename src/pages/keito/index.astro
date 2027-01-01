@@ -57,7 +57,7 @@ const balls = [
   <div id="world" class="world">
     <header class="roof">
       <svg viewBox="0 0 390 168" preserveAspectRatio="xMidYMax slice" aria-hidden="true" style="--fur:#fff">
-        <circle class="moon" cx="52" cy="44" r="17" fill="#ffe9a8"></circle>
+        <circle cx="52" cy="44" r="17" fill="#ffe9a8"></circle>
         <g transform="translate(0 -6)">
           <path d="M64 104h262v8H64Z" fill="#8a5a3a"></path>
           {
@@ -176,8 +176,8 @@ const balls = [
     --ground: #9cc48a;
     --ground-edge: #7dae6c;
   }
-  /* 「メニューへ」と「町へもどる」の下から、はみ出して見えるため */
-  .world[data-game] :is(.moon, .goods) {
+  /* 「町へもどる」の下から、はみ出して見えるため */
+  .world[data-game] .goods {
     display: none;
   }
   .loom {

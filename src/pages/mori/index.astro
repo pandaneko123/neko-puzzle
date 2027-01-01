@@ -43,7 +43,7 @@ const example = Array.from({ length: EXAMPLE_SIZE ** 2 }, (_, cell) => {
   <div id="world" class="world">
     <header class="roof">
       <svg viewBox="0 0 390 168" preserveAspectRatio="xMidYMax slice" aria-hidden="true" style="--fur:#fff">
-        <circle class="moon" cx="52" cy="50" r="17" fill="#ffe9a8"></circle>
+        <circle cx="52" cy="50" r="17" fill="#ffe9a8"></circle>
         <g fill="#2c6650">
           <circle cx="104" cy="84" r="25"></circle><circle cx="140" cy="92" r="20"></circle>
           <circle cx="262" cy="90" r="22"></circle><circle cx="344" cy="84" r="27"></circle>
@@ -144,10 +144,6 @@ const example = Array.from({ length: EXAMPLE_SIZE ** 2 }, (_, cell) => {
     --plaster: #f7fbef;
     --ground: #4f8a4b;
     --ground-edge: #6ba65f;
-  }
-  /* 「メニューへ」の下から、はみ出して見えるため */
-  .world[data-game] .moon {
-    display: none;
   }
   .forest,
   .example {

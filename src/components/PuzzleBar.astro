@@ -1,26 +1,12 @@
----
-interface Props {
-  /** 問題の番号を、メニューへ戻るボタンにするか。このときは <RoofButtons menu={false} /> と組にする */
-  menu?: boolean;
-}
-const { menu = false } = Astro.props;
----
-
 <div class="bar">
   <button id="prev" type="button" aria-label="前の問題">‹</button>
-  {
-    menu ? (
-      <button id="to-menu" type="button">
-        <svg viewBox="0 0 18 18" aria-hidden="true">
-          {[0, 6.5, 13].map((y) => [0, 6.5, 13].map((x) => <rect x={x} y={y} width="5" height="5" rx="1" />))}
-        </svg>
-        <span id="number" class="number" />
-        <span class="visually-hidden">、メニューへ</span>
-      </button>
-    ) : (
-      <span id="number" class="number" />
-    )
-  }
+  <button id="to-menu" type="button">
+    <svg viewBox="0 0 18 18" aria-hidden="true">
+      {[0, 6.5, 13].map((y) => [0, 6.5, 13].map((x) => <rect x={x} y={y} width="5" height="5" rx="1" />))}
+    </svg>
+    <span id="number" class="number"></span>
+    <span class="visually-hidden">、メニューへ</span>
+  </button>
   <button id="next" type="button" aria-label="次の問題">›</button>
 </div>
 

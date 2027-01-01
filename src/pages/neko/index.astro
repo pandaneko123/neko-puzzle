@@ -83,7 +83,7 @@ const hintCycle = drawCycle(40, 32, 16);
   <div id="world" class="world">
     <header class="roof">
       <svg viewBox="0 0 390 168" preserveAspectRatio="xMidYMax slice" aria-hidden="true" style="--fur:#f4a340">
-        <circle class="moon" cx="52" cy="50" r="17" fill="#ffe9a8"></circle>
+        <circle cx="52" cy="50" r="17" fill="#ffe9a8"></circle>
         <path class="hills" d="M0 168V140q50-26 110-8h180q50-20 100 4v32Z" fill="#17484e"></path>
         <path d="M286 66h30v50h-30Z" fill="#7b4a2d"></path>
         <path d="M281 60h40v11h-40Z" fill="#94603d"></path>
@@ -99,7 +99,7 @@ const hintCycle = drawCycle(40, 32, 16);
         <use class="asleep" href="#cat-asleep" x="97.500" y="35" width="51" height="51"></use>
       </svg>
       <h1>ねこの場所取り</h1>
-      <RoofButtons menu={false} />
+      <RoofButtons />
     </header>
 
     <section id="menu" class="house" aria-label="メニュー">
@@ -180,7 +180,7 @@ const hintCycle = drawCycle(40, 32, 16);
     </section>
 
     <section id="game" class="house" aria-label="パズル" hidden>
-      <PuzzleBar menu />
+      <PuzzleBar />
       <div class="status">
         <span id="stars" role="img"></span>
         <span id="count"></span>
