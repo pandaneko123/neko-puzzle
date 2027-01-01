@@ -1,0 +1,162 @@
+[
+  {
+    "board": ".x.........x....flx.h..x._L",
+    "stars": 0
+  },
+  {
+    "board": ".x.x..d....f.x......h..x._R",
+    "stars": 0
+  },
+  {
+    "board": "..x..x......x...ff.xh..u._LL",
+    "stars": 0
+  },
+  {
+    "board": "...x...d..hxf...f........_RR",
+    "stars": 0
+  },
+  {
+    "board": "..xxh........f...xu....xx_RL",
+    "stars": 0
+  },
+  {
+    "board": "..xx...fl..x...fxx....fh._LL",
+    "stars": 1
+  },
+  {
+    "board": "....x.f..hf....f.xx....l._RR",
+    "stars": 1
+  },
+  {
+    "board": "h..f...xx.d...f.......f.._LLL",
+    "stars": 1
+  },
+  {
+    "board": ".hx...x..d..x.f......f..._RRR",
+    "stars": 1
+  },
+  {
+    "board": "x....h..f....f.....x.u..._RLL",
+    "stars": 1
+  },
+  {
+    "board": "xx......f.f.xxf.......h.u_LLL",
+    "stars": 2
+  },
+  {
+    "board": ".xx..x..f.x...f.....hu..._RRR",
+    "stars": 2
+  },
+  {
+    "board": "x..xh.f.....x.f..xu....f._LLLL",
+    "stars": 2
+  },
+  {
+    "board": "xx...r.f...fh......f....._RRRR",
+    "stars": 2
+  },
+  {
+    "board": "x.xx..f.l..x..x......h.f._RRLL",
+    "stars": 2
+  },
+  {
+    "board": "x..f.hf....xfxx..ux......_RLLL",
+    "stars": 3
+  },
+  {
+    "board": "...x..f..x.f..h...f..xxux_RRRL",
+    "stars": 3
+  },
+  {
+    "board": ".ff..f...x....h.x.....xux_RRRL",
+    "stars": 3
+  },
+  {
+    "board": ".x.x..d..xh....x..x...ff._RRRL",
+    "stars": 3
+  },
+  {
+    "board": "....xxf....f...h.f...ux.._RLLL",
+    "stars": 3
+  },
+  {
+    "board": ".....x.l......f...f.hf.x.x.f......x._RRRRRR",
+    "stars": 4
+  },
+  {
+    "board": "xx.x.x.xh............u.xf.f..x.f...._RRRLL",
+    "stars": 4
+  },
+  {
+    "board": "......f.......f...x..f...h...x..xu.._RLLLL",
+    "stars": 4
+  },
+  {
+    "board": ".....xf....xf.f....x..x......hxr.x.._RRRLL",
+    "stars": 4
+  },
+  {
+    "board": ".f.x....f.......xx..f..h.xf...x.u..x_RRRRLL",
+    "stars": 4
+  },
+  {
+    "board": ".f....f.f.....uh.xx.....x_RRrl",
+    "stars": 5
+  },
+  {
+    "board": "x.h.....f.x.f.f.......u.._LLrl",
+    "stars": 5
+  },
+  {
+    "board": ".......dxx.xh.f...xf.x.x..x......f.._RRRl",
+    "stars": 5
+  },
+  {
+    "board": "....x.x.x.x.xdx.xx...ff..f..f..h...._LLLLr",
+    "stars": 5
+  },
+  {
+    "board": "......d.xx.......hx...f.x..ff......._LLLrl",
+    "stars": 5
+  },
+  {
+    "board": "...f..u..x....x.f....x...x..UHx..xh._RRR",
+    "stars": 6
+  },
+  {
+    "board": "...H...x..f.xRff.l.x..f.h.....xx...._RLL",
+    "stars": 6
+  },
+  {
+    "board": ".f.x..uh.Hxx..f.x.x....xx..fLx......_RRRR",
+    "stars": 6
+  },
+  {
+    "board": ".....h.....fRf.d.......Hxxx.x.xxx..._RLLL",
+    "stars": 6
+  },
+  {
+    "board": "..x...x..h.x....f.Hrff..x...fD......_RRLL",
+    "stars": 6
+  },
+  {
+    "board": "....xDH.h.x.......xf.x.d.........ff._RRr",
+    "stars": 7
+  },
+  {
+    "board": "...h....ff......f...x.H..u..x.R.xx.x_RLLl",
+    "stars": 7
+  },
+  {
+    "board": "h.f.....f.H....U.xx..ux............._RLLl",
+    "stars": 7
+  },
+  {
+    "board": ".x.H....xf...xx..hx.l.fx.Dx..x......_RLLLl",
+    "stars": 7
+  },
+  {
+    "board": ".f.fl.......Ux..Hx...f.....h......x._RRLrl",
+    "stars": 7
+  }
+]

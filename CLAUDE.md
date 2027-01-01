@@ -10,6 +10,7 @@
 - `pnpm forests`：森のかくれんぼの森を、足りない分だけ後ろに足す（`generate-forests.ts`）
 - `pnpm yarns`：`pnpm puzzles` と同じことを、毛糸つなぎの問題で行う（`generate-yarns.ts`）
 - `pnpm chains`：`pnpm puzzles` と同じことを、ねこれんさの問題で行う（`generate-chains.ts`）。全部作り直すと10分以上かかる
+- `pnpm walks`：問題を足りない分だけ作り、並べ直すことを、おさんぽ猫の問題で行う（`generate-walks.ts`）。全部作り直すと10分以上かかる
 
 ## 構成
 - `src/pages/index.astro`：ゲームを選ぶ画面（猫の町）。動きは `src/scripts/town.ts`、絵は `src/lib/town.ts`
@@ -20,6 +21,7 @@
 - `src/pages/mori/index.astro`、`src/scripts/mori.ts`：森のかくれんぼの見た目と動き。ルールは `src/lib/forest.ts`、途中経過は `src/lib/forest-progress.ts`、森は `src/data/forests.json`（手で書き換えない）。順位は時間ではなく回数で比べ、API と保存では `seconds` に回数を入れる
 - `src/pages/keito/index.astro`、`src/scripts/keito.ts`：毛糸つなぎの見た目と動き。ルールとなぞる処理は `src/lib/yarn.ts`、答えの数と手間は `src/lib/yarn-solve.ts`（問題作りとテスト用）、盤面の絵は `src/lib/yarn-art.ts`、途中経過は `src/lib/yarn-progress.ts`、問題は `src/data/yarns.json`（手で書き換えない）
 - `src/pages/rensa/index.astro`、`src/scripts/rensa.ts`：ねこれんさの見た目と動き。猫が着地するときと消えるときの動きは `src/scripts/rensa-effects.ts`、ルールは `src/lib/chain.ts`、全部の置き方を試す処理は `src/lib/chain-solve.ts`（問題作りとテスト用）、猫の絵は `src/lib/chain-art.ts`、途中経過は `src/lib/chain-progress.ts`、問題は `src/data/chains.json`（手で書き換えない）
+- おさんぽ猫（作っている途中で、画面はまだない）：ルールは `src/lib/walk.ts`、全部の置き方を試す処理と星の決まりは `src/lib/walk-solve.ts`（問題作りとテスト用）、問題は `src/data/walks.json`（手で書き換えない）
 - `src/styles/game.css`、`src/components/`：ゲームの画面で共通の見た目と部品。直すと全ゲームに効く
 - `worker/index.ts`：順位表のAPIと保存。保存場所はゲームごとに別で、ねこの場所取りの `main` という名前を変えると記録が見えなくなる。表の形を変えるときは、本番の記録が残るように書く
 - `src/lib/record.ts`：記録の検証。画面とAPIの両方で使う

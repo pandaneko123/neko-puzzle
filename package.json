@@ -17,7 +17,8 @@
     "slides": "node scripts/generate-slides.ts",
     "forests": "node scripts/generate-forests.ts",
     "yarns": "node scripts/generate-yarns.ts",
-    "chains": "node scripts/generate-chains.ts"
+    "chains": "node scripts/generate-chains.ts",
+    "walks": "node scripts/generate-walks.ts"
   },
   "dependencies": {
     "astro": "^7.5.3"

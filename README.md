@@ -55,6 +55,6 @@ pnpm check
 
 ## 作り
 
-画面はAstro、順位表はCloudflare WorkersとDurable Objects（SQLite）。`main` に載せると自動で公開される。問題は `pnpm puzzles`、`pnpm slides`、`pnpm forests`、`pnpm yarns`、`pnpm chains` で足し、`src/data/` に入れてある。
+画面はAstro、順位表はCloudflare WorkersとDurable Objects（SQLite）。`main` に載せると自動で公開される。問題は `pnpm puzzles`、`pnpm slides`、`pnpm forests`、`pnpm yarns`、`pnpm chains`、`pnpm walks` で足し、`src/data/` に入れてある。
 
 AIエージェント（Claude Code）と一緒に開発している。ルールは [CLAUDE.md](CLAUDE.md)、要件は [docs/requirements.md](docs/requirements.md)。
