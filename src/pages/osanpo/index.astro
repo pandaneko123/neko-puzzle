@@ -1,0 +1,369 @@
+---
+import "../../styles/game.css";
+import CatSymbols from "../../components/CatSymbols.astro";
+import ClearBand from "../../components/ClearBand.astro";
+import PuzzleBar from "../../components/PuzzleBar.astro";
+import PuzzleList from "../../components/PuzzleList.astro";
+import RoofButtons from "../../components/RoofButtons.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import walks from "../../data/walks.json";
+import { sizeOf } from "../../lib/puzzle";
+import { groupByStars } from "../../lib/puzzle-group";
+import { parsePuzzle } from "../../lib/walk";
+import { drawCat, drawCushion, drawExample } from "../../lib/walk-art";
+
+const groups = groupByStars(
+  walks.map(({ board, stars }) => ({ size: sizeOf(parsePuzzle(board).board), stars })),
+);
+// 階ごとの壁紙。入門、星1〜7の順
+const PAPERS = ["#eef4e3", "#fdf1d8", "#e3eff7", "#fdeeee", "#eeeafa", "#f1e4d2", "#e3f1ec", "#e8dff0"];
+
+const goodExample = drawExample("r.f.....hf..x.x._RR", "...R.......R....");
+const turnExamples = [
+  { label: "右へ曲がる", ...drawExample("r..x.x.h._R", ".R.......") },
+  { label: "左へ曲がる", ...drawExample(".h.r..x.._L", "....L....") },
+  { label: "下向きの右", ...drawExample(".d.h....x_R", "....R....") },
+];
+const pairExample = drawExample("r..h....R..H...._", "................");
+---
+
+<BaseLayout
+  title="おさんぽ猫"
+  description={`道に座布団を置いて、猫を魚のある道から家へ帰すパズル。5×5と6×6の、全${walks.length}問。`}
+>
+  <CatSymbols />
+
+  <div id="world" class="world">
+    <header class="roof">
+      <svg viewBox="0 0 390 168" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+        <circle cx="52" cy="46" r="17" fill="#ffe9a8"></circle>
+        <g class="houses">
+          <path d="M84 110V74h44v36ZM262 110V70h50v40Z" fill="#fff3dc"></path>
+          <path d="M76 76 106 50l30 26Z" fill="#c8473f"></path>
+          <path d="M254 72 287 44l33 28Z" fill="#40598f"></path>
+          <path d="M98 84h16v14H98ZM279 82h16v14h-16Z" fill="#ffd98a"></path>
+        </g>
+        <path d="M0 98h390v14H0Z" fill="#e9ddd0"></path>
+        <path d="M0 94h390v6H0Z" fill="#6f7d86"></path>
+        <g transform="translate(192 71)" set:html={drawCat(0, 1)} />
+        <path d="M0 110h390v58H0Z" fill="#4c6340"></path>
+        <path d="M0 110h390v5H0Z" fill="#e9ddd0"></path>
+        <path d="M0 162h390v6H0Z" fill="#f2b632"></path>
+      </svg>
+      <h1>おさんぽ猫</h1>
+      <RoofButtons />
+    </header>
+
+    <section id="menu" class="house" aria-label="メニュー">
+      <nav class="tabs" aria-label="メニューの切り替え">
+        <button type="button" aria-controls="rules-panel" aria-current="true">遊び方</button>
+        <button type="button" aria-controls="puzzles-panel">問題</button>
+      </nav>
+      <noscript><p class="floor">遊ぶには、JavaScriptを有効にしてください。</p></noscript>
+
+      <section id="puzzles-panel" aria-labelledby="puzzles-title" hidden>
+        <h2 id="puzzles-title" class="visually-hidden">問題を選ぶ</h2>
+        <PuzzleList groups={groups} papers={PAPERS} />
+      </section>
+
+      <section id="rules-panel" class="rules" aria-labelledby="rules-title">
+        <h2 id="rules-title" class="visually-hidden">遊び方</h2>
+        <div class="goal">
+          <svg class="map" viewBox={`0 0 ${goodExample.size} ${goodExample.size}`} aria-hidden="true">
+            <g set:html={goodExample.art} />
+          </svg>
+          <div>
+            <h3>魚を全部とって、家に帰ればOK！</h3>
+            <p>道に座布団を置いてから、猫を出発させる</p>
+          </div>
+        </div>
+        <h3>座布団をふむと曲がる</h3>
+        <p class="lead">猫から見た右と左。何回ふんでもいい</p>
+        <ul class="ways">
+          {
+            turnExamples.map(({ label, size, art }) => (
+              <li>
+                <svg class="map" viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
+                  <g set:html={art} />
+                </svg>
+                {label}
+              </li>
+            ))
+          }
+        </ul>
+        <h3>こうなると失敗</h3>
+        <ul class="fails">
+          <li>木や塀、町のはしにぶつかる</li>
+          <li>魚を残して家に着く</li>
+          <li>同じ所をぐるぐる回り続ける</li>
+        </ul>
+        <h3>むずかしい問題に出るもの</h3>
+        <div class="extra">
+          <svg viewBox="0 0 130 56" aria-hidden="true">
+            <g transform="translate(28 28)" set:html={drawCushion("r")} />
+            <path d="M56 28h14" stroke="#3b2a22" stroke-width="4"></path>
+            <path d="m68 20 10 8-10 8Z" fill="#3b2a22"></path>
+            <g transform="translate(103 28)" set:html={drawCushion("r", true)} />
+          </svg>
+          <p>角のめくれた座布団は、ふむたびに右と左が入れかわる</p>
+          <svg class="map" viewBox={`0 0 ${pairExample.size} ${pairExample.size * 0.75}`} aria-hidden="true">
+            <g set:html={pairExample.art} />
+          </svg>
+          <p>2匹が同時に歩く。ぶつからないように、それぞれの家へ帰そう</p>
+        </div>
+        <h3>動かし方</h3>
+        <p>座布団を選んで、道を押すと置ける。置いた座布団を押すと外れる。キーボードなら矢印キーでマスを選び、Enterキーで置く</p>
+        <button id="first" type="button">1問目を遊ぶ</button>
+      </section>
+    </section>
+
+    <section id="game" class="house" aria-label="パズル" hidden>
+      <PuzzleBar />
+      <div class="status">
+        <span id="stars" role="img"></span>
+        <span id="count"></span>
+        <span id="time" aria-label="経過時間">0:00</span>
+      </div>
+
+      <div class="stage">
+        <div id="board" class="town map" role="application" tabindex="0">
+          <svg aria-hidden="true">
+            <g id="ground"></g>
+            {/* 座布団の字が隠れないよう、足あとを先に描く */}
+            <g id="trails"></g>
+            <g id="cushions"></g>
+            <g id="fish"></g>
+            <g id="cats"></g>
+            <rect id="cursor" x="3" y="3" width="54" height="54" rx="7"></rect>
+          </svg>
+        </div>
+        <div id="cover" class="cover" hidden>
+          <button id="start" type="button">スタート</button>
+          <p id="cover-note">押すと盤面が見えて、時間が動きます</p>
+        </div>
+        <ClearBand />
+      </div>
+      <p id="place" class="visually-hidden" role="status"></p>
+
+      <div id="palette" class="palette" role="group" aria-label="置く座布団を選ぶ"></div>
+      <p id="message" class="message" role="status"></p>
+      <div class="actions">
+        <button id="reset" type="button">はじめから</button>
+        <button id="go" type="button">出発！</button>
+      </div>
+    </section>
+
+    <div class="ground" aria-hidden="true">
+      <svg style="--fur:#fff"><use href="#cat"></use></svg>
+    </div>
+  </div>
+</BaseLayout>
+
+<style>
+  .world {
+    --wood: #6b7f4a;
+    --plaster: #fbf8ec;
+    --ground: #cdbf9f;
+    --ground-edge: #a9987a;
+  }
+  /* 「町へもどる」の下から、はみ出して見えるため */
+  .world[data-game] .houses {
+    display: none;
+  }
+  /* 順位がないので、2つに分ける */
+  .tabs {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .map {
+    border: 4px solid var(--wall);
+    border-radius: 0.4rem;
+    background: #d9c6a5;
+  }
+  .town {
+    aspect-ratio: 1;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .town svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+  .town:focus-visible {
+    outline: 3px solid #0b57d0;
+    outline-offset: 2px;
+  }
+  #cursor {
+    display: none;
+    fill: none;
+    stroke: #0b57d0;
+    stroke-width: 5;
+  }
+  .town[data-keys]:focus #cursor {
+    display: block;
+  }
+
+  /* 猫と座布団はスクリプトで描くので、:global が要る */
+  #cats :global(.cat[data-walking]) {
+    transition: transform var(--step) linear;
+  }
+  #cats :global(.cat[data-walking] .body) {
+    animation: bob var(--step) linear infinite;
+  }
+  #cats :global(.cat[data-bump] .body) {
+    animation: bump 0.3s;
+  }
+  .world[data-joy] #cats :global(.body) {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: hop 0.6s ease-in-out 3;
+  }
+  #cushions :global(.cushion[data-trod]) {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: squash 0.3s;
+  }
+  /* 端のマスでも、はねた猫が枠に隠れないようにする */
+  .world[data-joy] .town svg {
+    overflow: visible;
+  }
+  @keyframes bob {
+    50% {
+      transform: translateY(-3px);
+    }
+  }
+  @keyframes bump {
+    40% {
+      transform: translate(var(--bump));
+    }
+  }
+  @keyframes squash {
+    50% {
+      transform: scale(1.14, 0.86);
+    }
+  }
+  .stage :global(#clear:not([hidden])) {
+    animation-delay: var(--wait, 0ms);
+  }
+  /* 帯が見えてから少しのあいだまで、押せなくする */
+  .stage :global(#clear-next) {
+    animation-duration: calc(var(--wait, 0ms) + 0.7s);
+  }
+
+  .palette {
+    display: flex;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-top: 0.625rem;
+  }
+  .palette :global(button) {
+    display: flex;
+    flex: 0 1 7rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    min-width: 0;
+    min-height: 3.25rem;
+    padding: 0;
+    border: 2px solid var(--wall);
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: 0 4px 0 var(--wood);
+    color: inherit;
+    font: inherit;
+    font-size: 1.05rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .palette :global(svg) {
+    flex: none;
+    width: 2.375rem;
+    height: 2.375rem;
+  }
+  /* 4種類のときも、幅360pxで枚数がはみ出さないようにする */
+  .palette:has(> :global(:nth-child(4))) :global(svg) {
+    width: 2rem;
+    height: 2rem;
+  }
+  /* 選んでいる座布団は、色のほか、太い枠と、押し込んだ形でも見せる */
+  .palette :global([aria-pressed="true"]) {
+    background: #ffe7a6;
+    box-shadow: 0 0 0 3px var(--wall);
+    translate: 0 4px;
+  }
+  .palette :global([data-empty]) {
+    opacity: 0.45;
+  }
+  .message {
+    margin-block: 0.5rem 0.375rem;
+    font-size: clamp(0.8rem, 4vw, 1rem);
+  }
+  .actions {
+    grid-template-columns: 1fr 2fr;
+  }
+  #go {
+    background: var(--accent);
+    font-size: 1.15rem;
+  }
+
+  .goal {
+    display: grid;
+    grid-template-columns: 9.5rem 1fr;
+    gap: 0.75rem;
+    align-items: center;
+    margin: 0.5rem 0 1.25rem;
+  }
+  .rules svg {
+    display: block;
+    width: 100%;
+  }
+  .rules .map {
+    border-width: 3px;
+  }
+  .rules .lead {
+    margin-bottom: 0.5rem;
+  }
+  .ways {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.625rem;
+    margin: 0 0 1.25rem;
+    padding: 0;
+    list-style: none;
+    font-size: 0.875rem;
+    font-weight: 700;
+    text-align: center;
+  }
+  .fails {
+    margin: 0 0 1.25rem;
+    padding: 0;
+    list-style: none;
+  }
+  .fails li::before {
+    content: "✕ ";
+    font-weight: 700;
+  }
+  .extra {
+    display: grid;
+    grid-template-columns: 7.5rem 1fr;
+    gap: 0.75rem;
+    align-items: center;
+    margin: 0.5rem 0 1.25rem;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #cats :global(.cat),
+    #cats :global(.cat .body),
+    #cushions :global(.cushion) {
+      transition: none !important;
+      animation: none !important;
+    }
+  }
+</style>
+
+<script>
+  import "../../scripts/osanpo";
+</script>

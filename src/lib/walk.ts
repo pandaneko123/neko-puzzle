@@ -79,7 +79,7 @@ export const firstScene = ({ cats, fish }: Puzzle): Scene => ({
 });
 
 /** 1マス先。町の外か障害物なら null */
-function ahead(board: string, cell: number, dir: number): number | null {
+export function ahead(board: string, cell: number, dir: number): number | null {
   const size = sizeOf(board);
   const row = rowOf(cell, size) + [-1, 0, 1, 0][dir];
   const col = colOf(cell, size) + [0, 1, 0, -1][dir];

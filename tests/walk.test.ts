@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import walks from "../src/data/walks.json";
 import { sizeOf } from "../src/lib/puzzle";
 import { parsePuzzle, remaining, walk, type Puzzle } from "../src/lib/walk";
+import { newWalkProgress, parseWalkProgress } from "../src/lib/walk-progress";
 import { countLayouts, countTreads, findAnswers, fitsLevel } from "../src/lib/walk-solve";
 
 /** 行ごとに書いた盤面から、問題を作る */
@@ -150,6 +151,45 @@ describe("置き方を全部試す処理", () => {
     expect(countLayouts(puzzleOf("r..h xxxx xxxx xxxx", "RL"))).toBe(2);
     expect(countLayouts(puzzleOf("r..h xxxx xxxx xxxx", "RR"))).toBe(1);
     expect(countLayouts(puzzleOf("r..h .xxx xxxx xxxx", "RRL"))).toBe(3);
+  });
+});
+
+describe("途中経過の読み込み", () => {
+  const text = "r..x....h..x...._RR";
+  const layout = ".R.......R......";
+  const saved = {
+    started: true,
+    paused: true,
+    layout,
+    seconds: 12,
+    solved: false,
+    best: 9,
+    first: 20,
+    sent: true,
+  };
+  it("保存した状態をそのまま読める。正しく置いてあっても、出発するまでは解けていない", () => {
+    expect(parseWalkProgress(JSON.stringify(saved), text)).toEqual(saved);
+  });
+
+  it("解けた状態を読める。置き方が正解でなければ、解けていないことにする", () => {
+    const solved = { ...saved, solved: true };
+    expect(parseWalkProgress(JSON.stringify(solved), text)).toMatchObject({ solved: true, paused: false });
+    const wrong = JSON.stringify({ ...solved, layout: ".R.............." });
+    expect(parseWalkProgress(wrong, text)).toMatchObject({ solved: false, paused: true });
+  });
+
+  it.each([
+    ["保存がない", null],
+    ["JSONではない", "{"],
+    ["道ではない所に置いてある", JSON.stringify({ ...saved, layout: "R..............." })],
+    ["座布団が多すぎる", JSON.stringify({ ...saved, layout: ".RR......R......" })],
+    ["知らない座布団がある", JSON.stringify({ ...saved, layout: ".X.............." })],
+    ["マスの数が違う", JSON.stringify({ ...saved, layout: "." })],
+    ["置き方が文字ではない", JSON.stringify({ ...saved, layout: 1 })],
+    ["秒数が負", JSON.stringify({ ...saved, seconds: -1 })],
+    ["記録が文字", JSON.stringify({ ...saved, best: "4" })],
+  ])("%sなら新しい状態にする", (_, broken) => {
+    expect(parseWalkProgress(broken, text)).toEqual(newWalkProgress(text));
   });
 });
 
