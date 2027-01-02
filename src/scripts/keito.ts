@@ -93,7 +93,7 @@ const isPlaying = () => isVisible() && !progress.solved;
 /** メニューで、一度でも解いた問題には✓、中断した問題には「中断」を付ける */
 function labelPuzzle(puzzle: number, { best, paused }: YarnProgress) {
   const side = sizeOf(boards[puzzle]);
-  const stars = starLabel(yarnStars(yarns[puzzle].effort));
+  const stars = starLabel(yarnStars(yarns[puzzle]));
   const text = `${puzzle + 1}問目${best === null ? "" : "✓"} ${side}×${side} ${stars}${paused ? " 中断" : ""}`;
   const button = puzzleButtons[puzzle];
   button.setAttribute("aria-label", text);
@@ -235,7 +235,7 @@ function open(nextIndex: number) {
     "aria-label",
     `${size}行${size}列の盤面。矢印キーで動き、スペースキーで毛糸をつかむ、はなす`,
   );
-  const stars = yarnStars(yarns[index].effort);
+  const stars = yarnStars(yarns[index]);
   element("stars").textContent = `${size}×${size} ${starLabel(stars)}`;
   element("stars").setAttribute(
     "aria-label",

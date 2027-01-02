@@ -10,7 +10,7 @@ export type Lines = number[][];
 export type Point = [x: number, y: number];
 
 const CAT = "A".charCodeAt(0);
-export const MAX_PAIRS = 7;
+export const MAX_PAIRS = 9;
 
 export function pairsOf(board: string): Pair[] {
   const count = [...board].filter((mark) => /[A-Z]/.test(mark)).length;
@@ -135,10 +135,15 @@ export function cellAt(size: number, [x, y]: Point): number | null {
 
 /** 入門（星0）と星1〜6の、手間の上限 */
 const STAR_LIMITS = [40, 200, 1000, 4000, 15_000, 50_000, 200_000];
-export const MAX_YARN_STARS = STAR_LIMITS.length;
+export const MAX_YARN_STARS = 9;
 
-/** 難しさの星（1〜7）。0は入門。effort は yarn-solve.ts の measureEffort の値 */
-export function yarnStars(effort: number): number {
+/** 問題。effort は yarn-solve.ts の measureEffort の値で、8×8までの問題にだけ付ける */
+export type Yarn = { board: string; effort?: number };
+
+/** 難しさの星（1〜9）。0は入門。9×9は星8、10×10は星9。手間では、人が解く時間の差を測れないため */
+export function yarnStars({ board, effort = Infinity }: Yarn): number {
+  const size = sizeOf(board);
+  if (size > 8) return size - 1;
   const stars = STAR_LIMITS.findIndex((limit) => effort <= limit);
-  return stars === -1 ? MAX_YARN_STARS : stars;
+  return stars === -1 ? STAR_LIMITS.length : stars;
 }

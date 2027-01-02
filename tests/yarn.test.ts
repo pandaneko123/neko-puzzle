@@ -4,6 +4,7 @@ import yarns from "../src/data/yarns.json";
 import { sizeOf } from "../src/lib/puzzle";
 import {
   boardOf,
+  MAX_PAIRS,
   cellAt,
   chase,
   grab,
@@ -15,9 +16,11 @@ import {
   yarnStars,
   type Lines,
   type Point,
+  type Yarn,
 } from "../src/lib/yarn";
 import { newYarnProgress, parseYarnProgress } from "../src/lib/yarn-progress";
 import { countAnswers, measureEffort } from "../src/lib/yarn-solve";
+import { YARNS } from "../src/lib/yarn-art";
 
 const board = [
   "A...",
@@ -166,7 +169,18 @@ it.each([
   [200_000, 6],
   [200_001, 7],
 ])("手間%iなら星%i", (effort, stars) => {
-  expect(yarnStars(effort)).toBe(stars);
+  expect(yarnStars({ board, effort })).toBe(stars);
+});
+
+it("9×9は星8、10×10は星9", () => {
+  expect(yarnStars({ board: ".".repeat(81) })).toBe(8);
+  expect(yarnStars({ board: ".".repeat(100) })).toBe(9);
+});
+
+it("いちばん多い組の数だけ、ちがう色と印がある", () => {
+  for (const key of ["color", "name", "mark"] as const) {
+    expect(new Set(YARNS.map((yarn) => yarn[key])).size).toBe(MAX_PAIRS);
+  }
 });
 
 /** 問題の印（SHA-256の先頭8文字）。問題を足したら書き足す。公開した問題の印は消さない */
@@ -177,25 +191,33 @@ const PUBLISHED = `
   c5d61d88 7517269c ee44a09c 6e4cf84c 0d7f29c2 f296bea1
   4f96bbf4 b0d5494c ad6137e9 accf6daa de69a12e 81233c68
   9a688021 33a952fc 09a05b15 cad8f5af 479138f5 ba7a3eab
-  a19b5b6c f0239c62 d87bb9eb 7aad5dca
+  a19b5b6c f0239c62 d87bb9eb 7aad5dca 011fdcfc f6a793c3
+  e585ee20 a687fac9 e724057c 4ab03177 ebd37827 22ad08b4
+  208ecee8 38325a61
 `.trim().split(/\s+/);
 
 describe("収録した問題", () => {
   const boards = yarns.map((yarn) => yarn.board);
 
-  it("入門と星1〜7が5問ずつあり、重複せず、星、大きさ、組の数の順に並んでいる", () => {
+  it("入門と星1〜9が5問ずつあり、重複せず、星、大きさ、組の数の順に並んでいる", () => {
     const levels = yarns.map((yarn) => ({
-      stars: yarnStars(yarn.effort),
+      stars: yarnStars(yarn),
       size: sizeOf(yarn.board),
       pairs: pairsOf(yarn.board).length,
     }));
-    const counts = [0, 1, 2, 3, 4, 5, 6, 7].map(
+    const counts = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(
       (stars) => levels.filter((level) => level.stars === stars).length,
     );
-    expect(counts).toEqual([5, 5, 5, 5, 5, 5, 5, 5]);
-    expect(new Set(boards).size).toBe(40);
+    expect(counts).toEqual([5, 5, 5, 5, 5, 5, 5, 5, 5, 5]);
+    expect(new Set(boards).size).toBe(50);
     expect(levels).toEqual(
-      levels.toSorted((a, b) => a.stars - b.stars || a.size - b.size || a.pairs - b.pairs),
+      levels.toSorted(
+        (a, b) =>
+          a.stars - b.stars ||
+          a.size - b.size ||
+          // 9×9からは、組が多い順
+          (a.size > 8 ? b.pairs - a.pairs : a.pairs - b.pairs),
+      ),
     );
   });
 
@@ -224,17 +246,20 @@ describe("収録した問題", () => {
     expect(marks).toEqual(expect.arrayContaining(PUBLISHED));
   });
 
-  it.each(yarns.map((yarn, i) => [i + 1, yarn] as const))(
+  it.each(yarns.map((yarn: Yarn, i) => [i + 1, yarn] as const))(
     "%i問目は形が正しく、答えが1つだけで、手間が合っている",
     (_, yarn) => {
       const pairs = pairsOf(yarn.board);
-      expect([5, 6, 7, 8]).toContain(sizeOf(yarn.board));
-      expect(pairs.length).toBeLessThanOrEqual(7);
+      expect([5, 6, 7, 8, 9, 10]).toContain(sizeOf(yarn.board));
+      expect(pairs.length).toBeLessThanOrEqual(MAX_PAIRS);
       expect(boardOf(sizeOf(yarn.board), pairs)).toBe(yarn.board);
       expect(countAnswers(yarn.board)).toBe(1);
       // 難しい問題は数えるのに時間がかかるので、星4までで確かめる
-      if (yarn.effort <= 15_000) expect(measureEffort(yarn.board)).toBe(yarn.effort);
+      expect(yarn.effort === undefined).toBe(sizeOf(yarn.board) > 8);
+      if (yarn.effort !== undefined && yarn.effort <= 15_000) expect(measureEffort(yarn.board)).toBe(yarn.effort);
     },
+    // 10×10は、答えを数えるのに何秒かかかる
+    60_000,
   );
 });
 

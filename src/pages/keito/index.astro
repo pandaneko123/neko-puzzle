@@ -15,10 +15,10 @@ import { yarnStars, type Lines } from "../../lib/yarn";
 import { CELL, YARNS, drawEnds, drawGrid, drawLines } from "../../lib/yarn-art";
 
 const groups = groupByStars(
-  yarns.map(({ board, effort }) => ({ size: sizeOf(board), stars: yarnStars(effort) })),
+  yarns.map((yarn) => ({ size: sizeOf(yarn.board), stars: yarnStars(yarn) })),
 );
-// 階ごとの壁紙。入門、星1〜7の順
-const PAPERS = ["#fdeeee", "#fdf1d8", "#e6f1e2", "#e3eff7", "#eeeafa", "#fbe4e4", "#f1e4d2", "#e8dff0"];
+// 階ごとの壁紙。入門、星1〜9の順
+const PAPERS = ["#fdeeee", "#fdf1d8", "#e6f1e2", "#e3eff7", "#eeeafa", "#fbe4e4", "#f1e4d2", "#e8dff0", "#dcefeb", "#f6dfe9"];
 
 /** 遊び方の図 */
 function drawExample(board: string, lines: Lines) {
@@ -50,7 +50,7 @@ const balls = [
 
 <BaseLayout
   title="毛糸つなぎ"
-  description={`同じ印の猫と毛糸玉を、交わらないようにつなぐパズル。5×5から8×8まで、全${yarns.length}問。`}
+  description={`同じ印の猫と毛糸玉を、交わらないようにつなぐパズル。5×5から10×10まで、全${yarns.length}問。`}
 >
   <CatSymbols />
 
@@ -219,6 +219,12 @@ const balls = [
   /* 毛糸をつかんでいるあいだは、実線にする */
   .loom[data-held] #cursor {
     stroke-dasharray: none;
+  }
+  /* 幅320pxで、星9と時間が1行に収まるようにする */
+  @media (max-width: 350px) {
+    #stars {
+      letter-spacing: -0.2em;
+    }
   }
   .message {
     margin-top: 0.5rem;

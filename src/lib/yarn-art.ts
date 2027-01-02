@@ -14,6 +14,8 @@ export const YARNS = [
   { color: "#d99a00", name: "ハート", mark: "M0 7C-13-2-5-9 0-3 5-9 13-2 0 7Z" },
   { color: "#4a4a55", name: "じゅうじ", mark: "M-2.500-7h5v4.500H7v5H2.500V7h-5V2.500H-7v-5h4.500Z" },
   { color: "#d6508c", name: "ひしがた", mark: "M0-8 7 0 0 8-7 0Z" },
+  { color: "#14a3a8", name: "つき", mark: "M3-8A8 8 0 1 0 7.500 4 7 7 0 0 1 3-8Z" },
+  { color: "#8a5a2b", name: "しま", mark: "M-7-6H7V-1.500H-7ZM-7 1.500H7V6H-7Z" },
 ];
 
 export const centerOf = (cell: number, size: number): Point => [

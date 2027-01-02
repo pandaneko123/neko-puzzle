@@ -1,8 +1,8 @@
-// 「毛糸つなぎ」の問題を、PLAN に足りない分だけ作り、src/data/yarns.json に加えて、星、大きさ、組の数の順に並べ直す。
+// 「毛糸つなぎ」の問題を、PLAN と BIG_PLAN に足りない分だけ作り、src/data/yarns.json に加えて、星、大きさ、組の数の順に並べ直す。
 // 公開した問題は、遊んだ人の記録が使えなくなるので、作り直さない。
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { sizeOf } from "../src/lib/puzzle.ts";
-import { boardOf, neighbors, pairsOf, yarnStars, type Pair } from "../src/lib/yarn.ts";
+import { colOf, rowOf, sizeOf } from "../src/lib/puzzle.ts";
+import { boardOf, neighbors, pairsOf, yarnStars, type Pair, type Yarn } from "../src/lib/yarn.ts";
 import { countAnswers, measureEffort } from "../src/lib/yarn-solve.ts";
 
 const SEED = 20261230;
@@ -19,6 +19,15 @@ const PLAN: { size: number; stars: number; count: number; pairs: number }[] = [
   { size: 8, stars: 5, count: 4, pairs: 7 },
   { size: 8, stars: 6, count: 5, pairs: 7 },
   { size: 8, stars: 7, count: 5, pairs: 6 },
+];
+// 9×9からは、大きさで星が決まる。組がちょうど pairs 組で、遠回りするマスが detour 以上の問題を、全部で count 問にする。
+// 遠回りが少ないと、見た感じでつなげてしまう
+const BIG_PLAN: { size: number; pairs: number; count: number; detour: number }[] = [
+  { size: 9, pairs: 8, count: 2, detour: 32 },
+  { size: 9, pairs: 7, count: 2, detour: 34 },
+  { size: 9, pairs: 6, count: 1, detour: 36 },
+  { size: 10, pairs: 9, count: 3, detour: 36 },
+  { size: 10, pairs: 8, count: 2, detour: 40 },
 ];
 
 let state = 0;
@@ -60,7 +69,7 @@ function joinPaths(size: number, paths: number[][]): number[][] {
 
 /** 全部のマスを、短すぎない道に分ける。一部を崩してつなぎ直すことを、道が少なくなるまで繰り返す */
 function* splitBoard(size: number, maxPairs: number): Generator<number[][]> {
-  const shortest = size === 5 ? 3 : 4;
+  const shortest = size === 5 ? 3 : size <= 8 ? 4 : 5;
   const costOf = (paths: number[][]) =>
     paths.reduce((sum, { length }) => sum + (length < shortest ? 10 - 2 * length : 1), 0);
   let paths = joinPaths(size, Array.from({ length: size * size }, (_, cell) => [cell]));
@@ -97,43 +106,73 @@ function shapeOf(board: string): string {
   return names.sort()[0];
 }
 
-type Yarn = { board: string; effort: number };
+/** 猫と毛糸玉を最短でつなぐより、余分に通るマスの数。全部のマスが埋まるので、答えを見なくてもわかる */
+function detourOf(board: string): number {
+  const size = sizeOf(board);
+  return pairsOf(board).reduce(
+    (rest, [a, b]) =>
+      rest - 1 - Math.abs(rowOf(a, size) - rowOf(b, size)) - Math.abs(colOf(a, size) - colOf(b, size)),
+    size * size,
+  );
+}
+
 const file = new URL("../src/data/yarns.json", import.meta.url);
 const yarns: Yarn[] = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : [];
 const shapes = new Set(yarns.map(({ board }) => shapeOf(board)));
 
-for (const { size, stars, count, pairs: maxPairs } of PLAN) {
-  const lacking = () =>
-    count - yarns.filter(({ board, effort }) => sizeOf(board) === size && yarnStars(effort) === stars).length;
-  while (lacking() > 0) {
-    state = SEED + yarns.length * 1009;
-    let tried = 0;
-    for (const paths of splitBoard(size, maxPairs)) {
-      // 猫と毛糸玉のどちらが先かを、でたらめに決める
-      const pairs = shuffle(paths).map((path): Pair => {
-        const ends: Pair = [path[0], path.at(-1)!];
-        return random() < 0.5 ? ends : [ends[1], ends[0]];
-      });
-      const board = boardOf(size, pairs);
-      if (shapes.has(shapeOf(board)) || countAnswers(board) !== 1) continue;
-      tried++;
-      const effort = measureEffort(board);
-      if (yarnStars(effort) !== stars) continue;
-      shapes.add(shapeOf(board));
-      yarns.push({ board, effort });
-      console.log(`追加 ${size}×${size} 星${stars} ${pairs.length}組 手間${effort}（${tried}問目で見つけた）`);
-      break;
-    }
+/** 答えが1つだけで、check を通る問題を1問作って加える */
+function addYarn(size: number, maxPairs: number, check: (board: string) => Yarn | null) {
+  state = SEED + yarns.length * 1009;
+  for (const paths of splitBoard(size, maxPairs)) {
+    // 猫と毛糸玉のどちらが先かを、でたらめに決める
+    const pairs = shuffle(paths).map((path): Pair => {
+      const ends: Pair = [path[0], path.at(-1)!];
+      return random() < 0.5 ? ends : [ends[1], ends[0]];
+    });
+    const board = boardOf(size, pairs);
+    if (shapes.has(shapeOf(board))) continue;
+    const yarn = check(board);
+    if (!yarn) continue;
+    shapes.add(shapeOf(board));
+    yarns.push(yarn);
+    console.log(`追加 ${size}×${size} 星${yarnStars(yarn)} ${pairs.length}組 手間${yarn.effort ?? "なし"} 遠回り${detourOf(board)}`);
+    return;
   }
 }
 
-// 順番に解いたとき、大きさや組の数が行ったり来たりしないよう、手間は最後に比べる
-const sorted = yarns.toSorted(
-  (a, b) =>
-    yarnStars(a.effort) - yarnStars(b.effort) ||
+for (const { size, stars, count, pairs } of PLAN) {
+  const lacking = () =>
+    count - yarns.filter((yarn) => sizeOf(yarn.board) === size && yarnStars(yarn) === stars).length;
+  while (lacking() > 0) {
+    addYarn(size, pairs, (board) => {
+      if (countAnswers(board) !== 1) return null;
+      const yarn = { board, effort: measureEffort(board) };
+      return yarnStars(yarn) === stars ? yarn : null;
+    });
+  }
+}
+for (const { size, pairs, count, detour } of BIG_PLAN) {
+  const lacking = () =>
+    count - yarns.filter(({ board }) => sizeOf(board) === size && pairsOf(board).length === pairs).length;
+  while (lacking() > 0) {
+    addYarn(size, pairs, (board) =>
+      pairsOf(board).length === pairs && detourOf(board) >= detour && countAnswers(board) === 1
+        ? { board }
+        : null,
+    );
+  }
+}
+
+// 順番に解いたとき、大きさや組の数が行ったり来たりしないよう、手間は最後に比べる。
+// 9×9からは、組が少ないほど1本が長くて難しいので、組が多い順にする
+const sorted = yarns.toSorted((a, b) => {
+  const pairs = pairsOf(a.board).length - pairsOf(b.board).length;
+  return (
+    yarnStars(a) - yarnStars(b) ||
     sizeOf(a.board) - sizeOf(b.board) ||
-    pairsOf(a.board).length - pairsOf(b.board).length ||
-    a.effort - b.effort,
-);
+    (sizeOf(a.board) > 8 ? -pairs : pairs) ||
+    (a.effort ?? 0) - (b.effort ?? 0)
+  );
+});
 writeFileSync(file, JSON.stringify(sorted, null, 2) + "\n");
 console.log(`${sorted.length}問`);
