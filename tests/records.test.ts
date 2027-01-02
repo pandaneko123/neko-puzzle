@@ -5,6 +5,7 @@ import forests from "../src/data/forests.json";
 import puzzles from "../src/data/puzzles.json";
 import retired from "../src/data/retired-puzzles.json";
 import slideData from "../src/data/slides.json";
+import walks from "../src/data/walks.json";
 import yarns from "../src/data/yarns.json";
 import { cleanName } from "../src/lib/record";
 
@@ -215,6 +216,30 @@ describe("ゲームごとの順位表", () => {
     expect(await scores("?game=rensa")).toEqual([
       { name: "みけ", points: 2 },
       { name: "たま", points: 1 },
+    ]);
+    expect(await others()).toEqual(before);
+  });
+
+  it("おさんぽ猫の記録が載っても、ほかのゲームの順位は変わらない", async () => {
+    const others = () =>
+      Promise.all([
+        ...[puzzles[0], slides[0], yarns[0].board, chains[0].board].map(ranking),
+        ...["neko", "suberu", "mori", "keito", "rensa"].map((game) => scores(`?game=${game}`)),
+      ]);
+    const before = await others();
+
+    // 2匹の問題は、大文字も使う。どちらの問題も、URLにそのまま入れて読める
+    for (const { board } of [walks[0], walks[39]]) {
+      await post({ ...record, puzzle: board, seconds: 12 });
+      await post({ ...record, puzzle: board, player: player(2), name: "みけ", seconds: 8 });
+      expect(await ranking(board)).toEqual([
+        { name: "みけ", seconds: 8 },
+        { name: "たま", seconds: 12 },
+      ]);
+    }
+    expect(await scores("?game=osanpo")).toEqual([
+      { name: "みけ", points: 4 },
+      { name: "たま", points: 2 },
     ]);
     expect(await others()).toEqual(before);
   });

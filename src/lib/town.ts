@@ -308,9 +308,83 @@ function drawShop(): string {
   );
 }
 
+/** 小さな島の真ん中と、真ん中から端までの長さ */
+const ISLET: Point = [2.02, 0.88];
+const ISLET_HALF = 0.42;
+
+/** 橋でつないだ小さな島。石畳の広場に、青い屋根の低い家、座布団、散歩する猫 */
+function drawIslet(): string {
+  const [centerA, centerB] = ISLET;
+  const a: Range = [centerA - ISLET_HALF, centerA + ISLET_HALF];
+  const b: Range = [centerB - ISLET_HALF, centerB + ISLET_HALF];
+  const [x, y] = toScreen(ISLET);
+
+  // 今の島の道から、ふちを通って橋へ出る
+  const bridge: Range = [0.49, 0.63];
+  const path = flat(PATH, [0.91, 1], [-0.095, bridge[1]]);
+  const planks = Array.from({ length: 9 }, (_, i) => {
+    const from = 1 + ((a[0] - 1) * i) / 9;
+    return line("#8a5a3a", 0.8, [from, bridge[0]], [from, bridge[1]]);
+  }).join("");
+  const rail = (side: number) =>
+    line("#6b4329", 2, [1, side, 9], [a[0], side, 9]) +
+    [1, (1 + a[0]) / 2, a[0]].map((post) => line("#6b4329", 2, [post, side], [post, side, 10])).join("");
+  const crossing =
+    rail(bridge[0]) + box([1, a[0]], bridge, [-5, 0], ["#9a6a45", "#7d5337", "#c89562"]) + planks + rail(bridge[1]);
+
+  const ground =
+    `<ellipse cx="${x}" cy="${y + 38}" rx="62" ry="34" fill="#174a51"/>` +
+    box(a, b, [-20, -6], ["#9a6a45", "#7d5337", "#9a6a45"]) +
+    box(a, b, [-7, 0], ["#b9ab8e", "#9c8e72", "#d9c6a5"]);
+  /** 石畳の (列, 行) の、島の中での場所。5×5に分ける */
+  const tile = (ISLET_HALF * 2) / 5;
+  const at = (col: number, row: number): Point => [a[0] + tile * (col + 0.5), b[0] + tile * (row + 0.5)];
+  const stones = Array.from({ length: 25 }, (_, i) => {
+    const [stoneA, stoneB] = at(i % 5, Math.floor(i / 5));
+    const half = tile / 2 - 0.008;
+    return flat(i % 2 ? "#f1e4ca" : "#f9efda", [stoneA - half, stoneA + half], [stoneB - half, stoneB + half]);
+  }).join("");
+
+  const cushion = ([pointA, pointB]: Point, light: string, dark: string) => {
+    const half = tile * 0.4;
+    const range = (center: number): Range => [center - half, center + half];
+    return (
+      box(range(pointA), range(pointB), [0, 3], [light, dark, light]) +
+      dot([pointA, pointB, 3], 1.8, "#fff")
+    );
+  };
+  // 家の戸口から、座布団で曲がって猫までの足あと
+  const steps = [at(1.9, 1), at(2.5, 1), at(4, 1.7), at(4, 2.4), at(3.3, 3), at(2.7, 3)]
+    .map((point) => dot(point, 1.4, "#b5652b"))
+    .join("");
+
+  const houseA: Range = [a[0] + tile * 0.25, a[0] + tile * 1.75];
+  const houseB: Range = [b[0] + tile * 0.25, b[0] + tile * 1.75];
+  const [wall, ridge, middle] = [17, 32, (houseB[0] + houseB[1]) / 2];
+  const [side, front] = [houseA[1], houseB[1]];
+  const [left, right, eaves] = [houseA[0] - 0.03, side + 0.03, front + 0.04];
+  const house =
+    leftWall("#fff6e6", front, houseA, [0, wall]) +
+    face("#e6d6bd", [side, houseB[0]], [side, front], [side, front, wall], [side, middle, ridge - 2], [side, houseB[0], wall]) +
+    leftWall(WOOD, front, [houseA[0] + 0.05, houseA[0] + 0.19], [5, 14]) +
+    leftWall(LIGHT, front, [houseA[0] + 0.06, houseA[0] + 0.18], [6, 13]) +
+    rightWall(WOOD, side, [middle - 0.05, middle + 0.05], [0, 14]) +
+    face("#4a67a5", [left, eaves, wall - 3], [right, eaves, wall - 3], [right, middle, ridge], [left, middle, ridge]) +
+    line("#33497a", 2.4, [right, eaves, wall - 3], [right, middle, ridge], [right, houseB[0] - 0.04, wall - 3]) +
+    line("#7088bf", 2.2, [left, middle, ridge], [right, middle, ridge]);
+
+  return (
+    path + ground + crossing + stones + steps + house +
+    tree(at(4, 0), 0.7) +
+    cushion(at(4, 1), "#e07a3c", "#b9561f") +
+    cushion(at(4, 3), "#4a86cc", "#2f629f") +
+    cat(at(2, 3), 20, "#fff")
+  );
+}
+
 /** 建物より奥にあるもの。月と星、島、道 */
 export function drawBack(): string {
-  const stars = [[38, 40], [70, 128], [322, 46], [24, 190], [340, 200], [262, 24], [110, 22], [30, 470], [334, 455]]
+  const stars = [[38, 40], [70, 128], [322, 46], [24, 190], [340, 200], [262, 24], [110, 22], [30, 470], [340, 404]]
     .map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i % 2 ? 1 : 1.5}"/>`)
     .join("");
   const all: Range = [-1, 1];
@@ -340,6 +414,7 @@ export const plots: Record<Plot, { draw: () => string; center: Point }> = {
   left: { draw: drawHouse, center: [-0.5, 0.5] },
   right: { draw: drawRink, center: [0.5, -0.5] },
   front: { draw: drawShop, center: [0.5, 0.5] },
+  islet: { draw: drawIslet, center: ISLET },
 };
 
 /** 区画の真ん中が、画面のどこにあるか */

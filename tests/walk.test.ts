@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import walks from "../src/data/walks.json";
 import { sizeOf } from "../src/lib/puzzle";
@@ -208,6 +209,17 @@ function remap(text: string, turn: boolean): string {
   return `${cells.join("")}_${kinds.sort().join("")}`;
 }
 
+/** 問題の印（SHA-256の先頭8文字）。問題を足したら書き足す。公開した問題の印は消さない */
+const PUBLISHED = `
+  9fa8353c fdf6339c bd0f31b6 73825d31 d840cbce 655e3305
+  adb6e3f8 7ddadace 68e3fcd1 c85a9b2c 0958f6e0 ad1855c2
+  7da109da 981df218 44e88b54 43823bcf 13f742fe 92895534
+  9b4378a9 ded64e85 63cfd3e5 c7c132cf aea409b9 cdfcb233
+  be65656d c2a5983b 46e8ff71 ae9d700e c853d805 f43fd068
+  82112102 d56f5b6a 0cf4faff ba4f7200 daf1a52e 62607b52
+  9982d19a 0eb81141 ae40111b 3ad56178
+`.trim().split(/\s+/);
+
 describe("収録した問題", () => {
   const boards = walks.map(({ board }) => board);
 
@@ -216,6 +228,11 @@ describe("収録した問題", () => {
     expect(counts).toEqual([5, 5, 5, 5, 5, 5, 5, 5]);
     const levels = walks.map(({ board, stars }) => ({ stars, layouts: countLayouts(parsePuzzle(board)) }));
     expect(levels).toEqual(levels.toSorted((a, b) => a.stars - b.stars || a.layouts - b.layouts));
+  });
+
+  it("公開した問題が残っていて、1文字も変わっていない", () => {
+    const marks = boards.map((text) => createHash("sha256").update(text).digest("hex").slice(0, 8));
+    expect(marks).toEqual(expect.arrayContaining(PUBLISHED));
   });
 
   it("回したり裏返したり、白猫と黒猫を入れかえたりして同じになる問題はない", () => {

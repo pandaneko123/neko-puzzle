@@ -16,6 +16,7 @@ const labels = games.map(({ name, plot }) => {
   if (plot === "back") return { name, plot, width, x, y: y - 117 };
   // 手前の店の名札は、店と猫を隠さないよう、島のふちに出す
   if (plot === "front") return { name, plot, width, x, y: y + 53 };
+  if (plot === "islet") return { name, plot, width, x, y: y + 38 };
   // 店に重ならないよう、少し外へずらす
   return { name, plot, width, x: x + Math.sign(x - 180) * 14, y: y + 36 };
 });

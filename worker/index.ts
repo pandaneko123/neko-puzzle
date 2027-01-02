@@ -126,6 +126,7 @@ const STORAGE_NAMES: Record<GameId, string> = {
   mori: "mori",
   keito: "keito",
   rensa: "rensa-2",
+  osanpo: "osanpo",
 };
 
 const fail = (status: number, error: string) => Response.json({ error }, { status });

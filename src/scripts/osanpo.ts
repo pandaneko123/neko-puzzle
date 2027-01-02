@@ -25,6 +25,7 @@ import {
   drawTrails,
 } from "../lib/walk-art";
 import { emptyLayout, newWalkProgress, parseWalkProgress, type WalkProgress } from "../lib/walk-progress";
+import { startRanking } from "./ranking";
 import { read, write } from "./storage";
 
 const CURRENT_KEY = "osanpo:current";
@@ -103,6 +104,21 @@ const save = () => write(`osanpo:${text}`, JSON.stringify(progress));
 // 途中のままページを閉じた問題も、中断した扱いにする
 const readProgress = (target: string) =>
   suspend(parseWalkProgress(read(`osanpo:${target}`), target));
+
+const load = (target: string) => (target === text ? progress : readProgress(target));
+
+const ranking = startRanking({
+  id: "osanpo",
+  format: formatTime,
+  puzzles: texts,
+  current: () => text,
+  load,
+  markSent(target) {
+    const sent = load(target);
+    sent.sent = true;
+    write(`osanpo:${target}`, JSON.stringify(sent));
+  },
+});
 
 /** 盤面を見せてよいか。スタートの前と中断中は隠す */
 const isVisible = () => progress.started && !progress.paused;
@@ -309,6 +325,7 @@ function finish() {
   world.toggleAttribute("data-joy", !calm.matches);
   clearBand.style.setProperty("--wait", `${calm.matches ? 0 : DANCE}ms`);
   render();
+  if (!progress.sent) void ranking.sendAndShow();
 }
 
 /** 出発して、終わるまで1歩ずつ見せる */
@@ -513,10 +530,14 @@ resetButton.addEventListener("click", () => {
   else town.focus({ preventScroll: true });
 });
 
-prevButton.addEventListener("click", () => open(index - 1));
-nextButton.addEventListener("click", () => open(index + 1));
+function moveTo(nextIndex: number) {
+  open(nextIndex);
+  void ranking.show();
+}
+prevButton.addEventListener("click", () => moveTo(index - 1));
+nextButton.addEventListener("click", () => moveTo(index + 1));
 clearNextButton.addEventListener("click", () => {
-  open(index + 1);
+  moveTo(index + 1);
   // 押したボタンが消えても、キーボードで続けられるようにする
   if (!cover.hidden) startButton.focus({ preventScroll: true });
 });
@@ -528,6 +549,7 @@ menuButton.addEventListener("click", () => {
   menu.hidden = false;
   scrollTo(0, 0);
   puzzleButtons[index].focus({ preventScroll: true });
+  void ranking.showScores();
 });
 
 for (const tab of tabs) {
@@ -540,6 +562,7 @@ for (const tab of tabs) {
     }
     // 下まで見ていたときは、切り替えた先の始まりへ戻す
     if (scrollY > menu.offsetTop) scrollTo(0, menu.offsetTop);
+    void ranking.showScores();
   });
 }
 
@@ -549,7 +572,7 @@ puzzleButtons.forEach((button, target) => {
     game.hidden = false;
     world.setAttribute("data-game", "");
     scrollTo(0, 0);
-    open(target);
+    moveTo(target);
     (cover.hidden ? menuButton : startButton).focus({ preventScroll: true });
   });
 });
@@ -570,3 +593,4 @@ setInterval(() => {
 
 texts.forEach((target, number) => labelPuzzle(number, readProgress(target)));
 open(Math.max(0, texts.indexOf(read(CURRENT_KEY) ?? "")));
+void ranking.sendAndShow();

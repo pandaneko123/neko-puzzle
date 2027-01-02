@@ -4,6 +4,7 @@ import forests from "../data/forests.json";
 import puzzles from "../data/puzzles.json";
 import retired from "../data/retired-puzzles.json";
 import slides from "../data/slides.json";
+import walks from "../data/walks.json";
 import yarns from "../data/yarns.json";
 import { TAPS_MAX, TAPS_MIN } from "./forest";
 
@@ -15,6 +16,7 @@ const PUZZLES = {
   mori: forests,
   keito: yarns.map(({ board }) => board),
   rensa: chains.map(({ board }) => board),
+  osanpo: walks.map(({ board }) => board),
 };
 export type GameId = keyof typeof PUZZLES;
 export const GAME_IDS = Object.keys(PUZZLES) as GameId[];
@@ -35,6 +37,7 @@ const RANGES: Record<GameId, number[]> = {
   mori: [TAPS_MIN, TAPS_MAX],
   keito: TIME_RANGE,
   rensa: TIME_RANGE,
+  osanpo: TIME_RANGE,
 };
 
 /** 値が同じ人を、同じ順位にするゲーム。ほかのゲームでは、先に載った人を上にする */
